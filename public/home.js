@@ -191,20 +191,91 @@
 
   renderQuickApps();
 
-  var deepLink = null;
-  try {
-    var params = new URLSearchParams(location.search);
-    var raw = params.get("url");
-    if (raw && /^https?:\/\//i.test(raw.trim())) deepLink = raw.trim();
-  } catch (e) {}
+  // ── first-launch wisp discovery ──────────────────────────────────────
+  var wispLoader = document.getElementById("copeWispLoader");
+  var wispLoaderTitle = document.getElementById("copeWispLoaderTitle");
+  var wispLoaderMsg = document.getElementById("copeWispLoaderMsg");
+  var wispProgressBar = document.getElementById("copeWispProgress").querySelector(".cope-wisp-progress-bar");
 
-  if (deepLink) {
-    try { history.replaceState({}, "", "/" + (location.search.indexOf("cloaked") !== -1 ? "?cloaked=1" : "")); } catch (e) {}
-    navigate(deepLink);
+  var WISP_SERVERS = [
+    "wss://girlspreples.or/wi/",
+    "wss://boxcasa.net/wi/",
+    "wss://api.scvmath.org/wi/",
+    "wss://kristenblackburnvolleyballcamps.com",
+    "wss://southpadreislandkiteboarding.com",
+    "wss://bananadogstore.com",
+    "wss://aplusmartialarts-templehills.com",
+    "wss://actingoutdoor.com",
+    "wss://restorecounselingcenter.org/socket/",
+    "wss://govern.infocommthailand.com/wisp/",
+  ];
+
+  function testWisp(wisp, timeoutMs) {
+    return new Promise(function (resolve) {
+      var ws;
+      try { ws = new WebSocket(wisp); } catch (e) { resolve(null); return; }
+      var timer = setTimeout(function () { try { ws.close(); } catch (e) {} resolve(null); }, timeoutMs);
+      ws.onopen = function () {
+        clearTimeout(timer);
+        try { ws.close(); } catch (e) {}
+        resolve(wisp);
+      };
+      ws.onerror = function () {
+        clearTimeout(timer);
+        resolve(null);
+      };
+    });
   }
 
-  var settingsParam = new URLSearchParams(location.search).get("settings");
-  if (settingsParam !== null) {
-    if (window.CopeSettings) window.CopeSettings.open(settingsParam || "appearance");
+  async function discoverWisp() {
+    var saved = localStorage.getItem("cope_working_wisp");
+    if (saved) {
+      try { localStorage.setItem("cope_wisp_server", saved); } catch (e) {}
+      wispLoader.classList.add("hidden");
+      return;
+    }
+
+    wispLoader.classList.remove("hidden");
+    var localWisp = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
+    var candidates = [localWisp].concat(WISP_SERVERS);
+    var results = await Promise.all(candidates.map(function (w) { return testWisp(w, 3500); }));
+    var working = results.find(Boolean);
+
+    if (working) {
+      try {
+        localStorage.setItem("cope_working_wisp", working);
+        localStorage.setItem("cope_wisp_server", working);
+      } catch (e) {}
+      wispLoaderTitle.textContent = "proxy ready";
+      wispLoaderMsg.textContent = "connected to " + working;
+      wispProgressBar.style.width = "100%";
+    } else {
+      wispLoaderTitle.textContent = "no proxy found";
+      wispLoaderMsg.textContent = "will retry on next load";
+      wispProgressBar.style.width = "100%";
+    }
+
+    setTimeout(function () {
+      wispLoader.classList.add("hidden");
+    }, 800);
   }
+
+  discoverWisp().then(function () {
+    var deepLink = null;
+    try {
+      var params = new URLSearchParams(location.search);
+      var raw = params.get("url");
+      if (raw && /^https?:\/\//i.test(raw.trim())) deepLink = raw.trim();
+    } catch (e) {}
+
+    if (deepLink) {
+      try { history.replaceState({}, "", "/" + (location.search.indexOf("cloaked") !== -1 ? "?cloaked=1" : "")); } catch (e) {}
+      navigate(deepLink);
+    }
+
+    var settingsParam = new URLSearchParams(location.search).get("settings");
+    if (settingsParam !== null) {
+      if (window.CopeSettings) window.CopeSettings.open(settingsParam || "appearance");
+    }
+  });
 })();

@@ -86,6 +86,9 @@ function withTimeout(promise, ms, label) {
 
 // Try connecting to multiple wisps in parallel; return the first that works.
 async function getFastestWisp() {
+  var saved = localStorage.getItem("cope_wisp_server");
+  if (saved) return saved;
+
   var custom = getCustomWisp();
   if (custom) return custom;
 
