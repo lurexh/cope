@@ -158,7 +158,7 @@
     },
     getMode: function () {
       var saved = localStorage.getItem(MODE_KEY);
-      return saved === "light" || saved === "system" ? saved : "light";
+      return saved === "light" || saved === "dark" || saved === "system" ? saved : "light";
     },
     setMode: function (mode) {
       if (mode !== "light" && mode !== "dark" && mode !== "system") mode = "dark";
