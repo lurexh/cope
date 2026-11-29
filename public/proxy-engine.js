@@ -75,31 +75,6 @@ function delay(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
-async function getWisp() {
-  var custom = getCustomWisp();
-  var localWisp = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
-  var hasLocal = await fetch("/api/wisp-available").then(function (r) { return r.ok; }).catch(function () { return false; });
-  if (custom) return custom;
-  if (hasLocal) return localWisp;
-  // auto-pick fastest wisp: try local first, then rotate through provided wisps
-  return WISP_SERVERS[Math.floor(Math.random() * WISP_SERVERS.length)];
-}
-
-async function waitForActivation(reg) {
-  if (!reg) return;
-  if (reg.active) return;
-  var sw = reg.installing || reg.waiting;
-  if (!sw) return;
-  await new Promise(function (resolve) {
-    sw.addEventListener("statechange", function handler() {
-      if (this.state === "activated") {
-        this.removeEventListener("statechange", handler);
-        resolve();
-      }
-    });
-  });
-}
-
 function withTimeout(promise, ms, label) {
   return Promise.race([
     promise,
@@ -109,9 +84,64 @@ function withTimeout(promise, ms, label) {
   ]);
 }
 
+// Try connecting to multiple wisps in parallel; return the first that works.
+async function getFastestWisp() {
+  var custom = getCustomWisp();
+  if (custom) return custom;
+
+  var localWisp = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
+  var candidates = [localWisp].concat(WISP_SERVERS);
+
+  var localAvailable = false;
+  try {
+    localAvailable = await fetch("/api/wisp-available").then(function (r) { return r.ok; }).catch(function () { return false; });
+  } catch (e) {}
+  if (!localAvailable) candidates.shift();
+
+  var settled = false;
+  return new Promise(function (resolve) {
+    var timeout = setTimeout(function () {
+      if (!settled) { settled = true; resolve(candidates[candidates.length - 1]); }
+    }, 4000);
+
+    candidates.forEach(function (wisp) {
+      if (settled) return;
+      var ws;
+      try {
+        ws = new WebSocket(wisp);
+      } catch (e) { return; }
+      ws.onopen = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        try { ws.close(); } catch (e) {}
+        resolve(wisp);
+      };
+      ws.onerror = function () { /* try next */ };
+    });
+  });
+}
+
+async function waitForActivation(reg) {
+  if (!reg) return;
+  if (reg.active) return;
+  var sw = reg.installing || reg.waiting;
+  if (!sw) return;
+  await new Promise(function (resolve) {
+    var t = setTimeout(resolve, 3000);
+    sw.addEventListener("statechange", function handler() {
+      if (this.state === "activated") {
+        this.removeEventListener("statechange", handler);
+        clearTimeout(t);
+        resolve();
+      }
+    });
+  });
+}
+
 async function registerWorker(path, scope) {
-  var reg = await withTimeout(navigator.serviceWorker.register(path, { scope: scope }), 15000, "service worker register");
-  await withTimeout(waitForActivation(reg), 15000, "service worker activate");
+  var reg = await withTimeout(navigator.serviceWorker.register(path, { scope: scope }), 8000, "sw register");
+  await withTimeout(waitForActivation(reg), 8000, "sw activate");
   return reg;
 }
 
@@ -119,7 +149,7 @@ async function configureTransport(wisp) {
   var BareMux = await import("/bare-mux/index.mjs");
   var conn = new BareMux.BareMuxConnection("/bare-mux/worker.js");
   var transportPath = getTransport() === "openssl" ? "/libcurl/index.mjs" : "/epoxy/index.mjs";
-  await withTimeout(conn.setTransport(transportPath, [{ wisp: wisp }]), 15000, "transport setup");
+  await withTimeout(conn.setTransport(transportPath, [{ wisp: wisp }]), 8000, "transport setup");
 }
 
 async function ensureEngine(onStatus) {
@@ -127,7 +157,7 @@ async function ensureEngine(onStatus) {
   var engine = getEngine();
   var transport = getTransport();
   status("connecting...");
-  var wisp = await getWisp();
+  var wisp = await getFastestWisp();
   var key = engine + "|" + transport + "|" + wisp;
 
   if (activeKey === key) {
@@ -137,26 +167,17 @@ async function ensureEngine(onStatus) {
   if (engine === "uv") {
     status("loading ultraviolet...");
     try {
-      await loadScript("/uv/uv.bundle.js");
+      await Promise.all([loadScript("/uv/uv.bundle.js"), loadScript("/uv/uv.config.js")]);
     } catch (e) {
-      status("uv bundle failed, using scramjet fallback...");
+      status("uv failed, scramjet fallback...");
       localStorage.setItem(ENGINE_KEY, "scramjet");
       engine = "scramjet";
     }
     if (engine === "uv") {
-      try {
-        await loadScript("/uv/uv.config.js");
-      } catch (e) {
-        status("uv config failed, using scramjet fallback...");
-        localStorage.setItem(ENGINE_KEY, "scramjet");
-        engine = "scramjet";
-      }
-    }
-    if (engine === "uv") {
-      status("registering ultraviolet worker...");
+      status("registering uv worker...");
       await registerWorker("/uv/sw.js", "/uv/");
-      status("starting " + transport + " transport...");
-      await withTimeout(configureTransport(wisp), 15000, "transport setup");
+      status("transport...");
+      await configureTransport(wisp);
     }
   }
 
@@ -173,12 +194,12 @@ async function ensureEngine(onStatus) {
         },
       });
       status("starting scramjet...");
-      await withTimeout(scramjetController.init(), 15000, "scramjet init");
+      await withTimeout(scramjetController.init(), 8000, "scramjet init");
     }
-    status("registering scramjet worker...");
+    status("registering worker...");
     await registerWorker("/sw.js", "/scramjet/");
-    status("starting " + transport + " transport...");
-    await withTimeout(configureTransport(wisp), 15000, "transport setup");
+    status("transport...");
+    await configureTransport(wisp);
   }
 
   activeKey = key;
@@ -205,12 +226,34 @@ function resolveUrl(input) {
   return getSearchUrl(trimmed);
 }
 
-function singlefileUrl(url) {
-  var sf = getSinglefile();
-  if (sf === "on") {
-    return "https://cdn.jsdelivr.net/gh/singlefile-dev/singlefile@latest/singlefile.js";
-  }
-  return null;
+function singlefileUrl() {
+  return "https://cdn.jsdelivr.net/gh/singlefile-dev/singlefile@latest/singlefile.js";
+}
+
+// Auto-updating jsdelivr links for every file in the repo (gh @latest branch).
+function singlefileRepoLinks() {
+  var repo = "lurexh/cope";
+  var files = [
+    "public/index.html",
+    "public/games.html",
+    "public/terms.html",
+    "public/credits.html",
+    "public/style.css",
+    "public/cope.css",
+    "public/theme.js",
+    "public/proxy-engine.js",
+    "public/home.js",
+    "public/settings-modal.js",
+    "public/sw.js",
+    "public/cloak.js",
+    "public/manifest.webmanifest",
+    "public/browser.html",
+    "public/browser.js",
+    "public/cope-server.log",
+  ];
+  return files.map(function (f) {
+    return "https://cdn.jsdelivr.net/gh/" + repo + "@latest/" + f;
+  });
 }
 
 async function navigate(frame, url, onStatus) {
@@ -231,8 +274,9 @@ window.CopeProxy = {
   ensureEngine: ensureEngine,
   navigate: navigate,
   resolveUrl: resolveUrl,
-  getWisp: getWisp,
+  getWisp: getFastestWisp,
   getSinglefile: getSinglefile,
   singlefileUrl: singlefileUrl,
+  singlefileRepoLinks: singlefileRepoLinks,
   WISP_SERVERS: WISP_SERVERS,
 };
