@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>cope</title>
+<script src="/theme.js"></script>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sour+Gummy:wght@300..900&family=Nunito:wght@400;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/style.css" />
+<link rel="stylesheet" href="/cope.css" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#050806" />
+</head>
+<body class="cope-home">
+
+<main class="cope-main">
+  <section class="cope-hero" id="copeHero">
+    <h1 class="cope-wordmark">cope</h1>
+
+    <form class="cope-search" id="copeSearchForm" autocomplete="off">
+      <span class="material-symbols-rounded">search</span>
+      <input id="copeSearchInput" type="text" placeholder="search.." autocomplete="off" spellcheck="false" aria-label="Search or enter a URL" />
+      <button type="submit">go</button>
+    </form>
+
+    <div class="cope-quick">
+      <h2>Quick apps</h2>
+      <div class="cope-quick-grid" id="copeQuickGrid"></div>
+    </div>
+  </section>
+
+  <section class="cope-browser hidden" id="copeBrowser">
+    <div class="cope-browser-topbar">
+      <div class="cope-browser-group">
+        <button class="cope-browser-btn" id="copeBack" type="button" title="Back" aria-label="Back">
+          <span class="material-symbols-rounded">arrow_back</span>
+        </button>
+        <button class="cope-browser-btn" id="copeForward" type="button" title="Forward" aria-label="Forward">
+          <span class="material-symbols-rounded">arrow_forward</span>
+        </button>
+        <button class="cope-browser-btn" id="copeReload" type="button" title="Reload" aria-label="Reload">
+          <span class="material-symbols-rounded">refresh</span>
+        </button>
+        <button class="cope-browser-btn" id="copeHome" type="button" title="Home" aria-label="Home">
+          <span class="material-symbols-rounded">home</span>
+        </button>
+      </div>
+
+      <div class="cope-url-wrap">
+        <span class="material-symbols-rounded">lock</span>
+        <input id="copeUrlInput" type="text" placeholder="search or enter a url" spellcheck="false" autocomplete="off" />
+        <button id="copeGo" type="button">go</button>
+      </div>
+
+      <div class="cope-browser-group right">
+        <button class="cope-browser-btn" id="copeSettingsBtn" type="button" title="Settings" aria-label="Settings" data-cope-settings="appearance">
+          <span class="material-symbols-rounded">settings</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="cope-loading-line" id="copeLoadingBar"></div>
+
+    <div class="cope-browser-view">
+      <iframe id="copeFrame" title="COPE browser"></iframe>
+      <div class="cope-loading hidden" id="copeLoading">
+        <div class="cope-spinner"></div>
+        <p id="copeLoadingMsg">loading...</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="cope-bottom-nav" id="copeBottomNav" aria-label="COPE navigation">
+  <a href="/games.html">Games</a>
+  <span class="cope-dot" aria-hidden="true">&bull;</span>
+  <button type="button" data-cope-settings="appearance">Settings</button>
+  <span class="cope-dot" aria-hidden="true">&bull;</span>
+  <a href="/terms.html">Terms</a>
+  <span class="cope-dot" aria-hidden="true">&bull;</span>
+  <a href="/credits.html">Credits</a>
+</nav>
+
+<script src="/settings-modal.js"></script>
+<script src="/proxy-engine.js"></script>
+<script src="/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "cope",
+  "short_name": "cope",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050806",
+  "theme_color": "#050806",
+  "icons": [
+    { "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
