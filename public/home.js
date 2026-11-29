@@ -131,6 +131,7 @@
     currentUrl = url;
     window.CopeBrowser.currentUrl = url;
     document.title = "cope";
+    try { localStorage.setItem("cope_last_url", url); } catch (e) {}
 
     if (!opts.fromHistory) {
       navHistory = navHistory.slice(0, navIndex + 1);
