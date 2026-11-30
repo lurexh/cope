@@ -1,7 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">
+  <rect width="400" height="200" fill="#0a0a0a" />
+  <text x="200" y="100" font-family="monospace" font-size="24" fill="#00ff88" text-anchor="middle">COPE SingleFile</text>
+  <text x="200" y="140" font-family="monospace" font-size="14" fill="#888" text-anchor="middle">cdn.jsdelivr.net/gh/lurexh/cope@latest/singlefile.svg</text>
   <script><![CDATA[
 /* COPE SingleFile — auto-updating via cdn.jsdelivr.net @latest */
-/* This file self-hosts the proxy engine so it updates every push */
+/* Opens this SVG directly to run wisp discovery + expose repo links */
 
 (function(){
   var WISP_SERVERS = [
@@ -45,7 +48,7 @@
   }
 
   function singlefileUrl(){
-    return "https://cdn.jsdelivr.net/gh/lurexh/cope@latest/singlefile.js";
+    return "https://cdn.jsdelivr.net/gh/lurexh/cope@latest/singlefile.svg";
   }
 
   function singlefileRepoLinks(){
@@ -55,7 +58,10 @@
   }
 
   window.CopeSingleFile={findWisp:findWisp,singlefileUrl:singlefileUrl,singlefileRepoLinks:singlefileRepoLinks,WISP_SERVERS:WISP_SERVERS};
-  findWisp();
+  findWisp().then(function(w){
+    if(w) console.log("[CopeSingleFile] working wisp:", w);
+    else console.log("[CopeSingleFile] no working wisp found");
+  });
 }());
   ]]></script>
 </svg>
