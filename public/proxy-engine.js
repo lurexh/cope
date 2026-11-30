@@ -209,9 +209,17 @@ async function configureTransport(wisp) {
 }
 
 // ── engine init (cached promises for speed) ─────────────────────────
-async function ensureEngine(onStatus) {
+async function ensureEngine(onStatus, targetUrl) {
   var status = onStatus || function () {};
   var engine = getEngine();
+  
+  // YouTube requires UV - Scramjet can't handle YouTube video streaming
+  if (targetUrl && isYoutube(targetUrl) && engine !== "uv") {
+    engine = "uv";
+    localStorage.setItem(ENGINE_KEY, "uv");
+    status("youtube → uv...");
+  }
+  
   var transport = getTransport();
   status("connecting...");
   var wisp = await getFastestWisp();
@@ -225,7 +233,16 @@ async function ensureEngine(onStatus) {
     status("loading uv...");
     if (!uvInitPromise) {
       uvInitPromise = (async function () {
-        await Promise.all([loadScript("/uv/uv.bundle.js"), loadScript("/uv/uv.config.js")]);
+        await loadScript("/uv/uv.bundle.js");
+        await loadScript("/uv/uv.config.js");
+        // Wait for __uv$config to be available
+        for (var i = 0; i < 50; i++) {
+          if (typeof self.__uv$config !== "undefined") break;
+          await delay(100);
+        }
+        if (typeof self.__uv$config === "undefined") {
+          throw new Error("UV config never loaded");
+        }
       })();
     }
     await uvInitPromise;
@@ -268,6 +285,10 @@ async function ensureEngine(onStatus) {
 function encoderFor(engine) {
   if (engine === "uv") {
     return function (url) {
+      // Ensure UV config is loaded before encoding
+      if (typeof self.__uv$config === "undefined") {
+        throw new Error("UV config not loaded");
+      }
       return self.__uv$config.prefix + self.__uv$config.encodeUrl(url);
     };
   }
@@ -399,8 +420,8 @@ function singlefileRepoLinks() {
 
 async function navigate(frame, url, onStatus) {
   if (onStatus) onStatus("starting " + getEngine() + " (" + getTransport() + ")");
-  var engine = await ensureEngine(onStatus);
-  var encoded = engine.encode(url);
+  var engineResult = await ensureEngine(onStatus, url);
+  var encoded = engineResult.encode(url);
   if (onStatus) onStatus("loading " + url);
   frame.src = encoded;
   return url;

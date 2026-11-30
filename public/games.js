@@ -164,7 +164,7 @@
 
     var favBtn = document.createElement("button");
     favBtn.type = "button";
-    favBtn.className = "game-card-fav";
+    favBtn.className = "game-card-fav" + (isFav(game.url) ? " favorited" : "");
     favBtn.innerHTML = '<span class="material-symbols-rounded">' + (isFav(game.url) ? "favorite" : "favorite_border") + "</span>";
     favBtn.addEventListener("click", function (e) {
       e.preventDefault();
@@ -279,8 +279,20 @@
     var promises = keys.map(function (k) { return loadCatalog(k); });
 
     Promise.all(promises).then(function (results) {
+      var allGames = [];
+      results.forEach(function (list) { allGames = allGames.concat(list); });
+
+      // Dedupe by URL (case-insensitive, trimmed)
+      var seen = new Set();
       games = [];
-      results.forEach(function (list) { games = games.concat(list); });
+      for (var i = 0; i < allGames.length; i++) {
+        var g = allGames[i];
+        var u = (g.url || "").toLowerCase().trim();
+        if (!u || seen.has(u)) continue;
+        seen.add(u);
+        games.push(g);
+      }
+
       render();
     }).catch(function (err) {
       gridEl.innerHTML = '<div class="loading-state" style="grid-column:1/-1;text-align:center;padding:40px 0;">' +
