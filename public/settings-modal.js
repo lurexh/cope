@@ -291,16 +291,31 @@
     autoRow.appendChild(autoSwitch);
     cloakPanel.appendChild(autoRow);
 
-    var cloakModePanel = panel("URL Cloaker", "Cloaks the tab into an about:blank page (title/icon look like Google) and sends the original tab to Google.");
-    var applyBtn = el("button", "cope-primary-btn", "About;blank cloaker");
-    applyBtn.type = "button";
-    applyBtn.addEventListener("click", function () {
-      openCloaked("about:blank", { redirect: true });
+    var adBlockPanel = panel("Ad Blocker", "Blocks ads and trackers on proxied pages. Includes YouTube ad skipping.");
+    var adRow = el("div", "cope-toggle-row");
+    var adText = el("div", "cope-toggle-copy",
+      "<strong>Enable Ad Blocker</strong><span>Blocks ad domains and hides ad elements (including YouTube ads).</span>");
+    var adSwitch = el("button", "switch");
+    adSwitch.type = "button";
+    adSwitch.setAttribute("role", "switch");
+    adSwitch.innerHTML = '<div class="knob"></div>';
+    function paintAd() {
+      var on = read(ADBLOCK_KEY, "off") === "on";
+      adSwitch.classList.toggle("on", on);
+      adSwitch.setAttribute("aria-checked", on ? "true" : "false");
+    }
+    adSwitch.addEventListener("click", function () {
+      write(ADBLOCK_KEY, read(ADBLOCK_KEY, "off") === "on" ? "off" : "on");
+      paintAd();
     });
-    cloakModePanel.appendChild(applyBtn);
+    paintAd();
+    adRow.appendChild(adText);
+    adRow.appendChild(adSwitch);
+    adBlockPanel.appendChild(adRow);
 
     bodyEl.appendChild(cloakPanel);
     bodyEl.appendChild(cloakModePanel);
+    bodyEl.appendChild(adBlockPanel);
   }
 
   // ── proxy ───────────────────────────────────────────────────────────────

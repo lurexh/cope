@@ -152,8 +152,67 @@
     if (frame.src && frame.src !== "about:blank") {
       stopLoading();
       updateNavButtons();
+      injectAdblockIntoFrame();
     }
   });
+
+  function injectAdblockIntoFrame() {
+    try {
+      var doc = frame.contentDocument || frame.contentWindow.document;
+      if (!doc) return;
+
+      var adblockOn = false;
+      try { adblockOn = localStorage.getItem("cope_adblock") === "on"; } catch (e) {}
+      if (!adblockOn) return;
+
+      var css = doc.createElement("style");
+      css.textContent = "\n" +
+        "/* uBlock-style ad hide */\n" +
+        "ytd-ad-slot-renderer, ytd-video-ad-renderer, ytd-bumper-ad-renderer, " +
+        "ytd-instream-ad-renderer, ytd-player-legacy-desktop-watch-ads-renderer, " +
+        "yt-ad-panel-renderer, .video-ads, .ytp-ad-overlay-container, .ytp-ad-text, " +
+        ".ytp-ad-preview-container, #masthead-ad, .ytp-ad-show-results, " +
+        ".ytd-video-ad-renderer { display: none !important; }\n" +
+        "html { overflow: auto !important; }\n" +
+        "body { overflow: auto !important; }\n" +
+        "\n" +
+        "/* YouTube fixes */\n" +
+        "html.ytd-app { background: #000 !important; }\n" +
+        "ytd-watch-flexy { background: #000 !important; }\n" +
+        ".html5-video-container { background: #000 !important; }\n" +
+        "\n";
+      doc.documentElement.appendChild(css);
+
+      var js = doc.createElement("script");
+      js.textContent = "\n" +
+        "(function(){\n" +
+        "  var ADS = ['googlesyndication.com','googleadservices.com','doubleclick.net'," +
+        " 'adsystem.amazon.com','amazon-adsystem.com','adnxs.com','rubiconproject.com'," +
+        " 'openx.net','pubmatic.com','appnexus.com','adtechus.com','atdmt.com'," +
+        " 'yieldoptimizer.com','adroll.com','taboola.com','outbrain.com'," +
+        " 'ads.youtube.com','adsafeprotected.com','moatads.com','integralads.com'," +
+        " 'criteo.com','adsterra.com','popads.net','popcash.net'," +
+        " 'admedo.com','connexity.net','sovrn.com','indexww.com'];\n" +
+        "  var isAd = function(u){ try{ var h=new URL(u).hostname.toLowerCase(); for(var i=0;i<ADS.length;i++){ if(h.indexOf(ADS[i])!==-1) return true; } }catch(e){} return false; };\n" +
+        "  var origFetch = window.fetch;\n" +
+        "  window.fetch = function(u, o){ try{ if(isAd(String(u))) return Promise.reject(new Error('adblocked')); }catch(e){} return origFetch(u, o); };\n" +
+        "  var XHR = window.XMLHttpRequest;\n" +
+        "  var origOpen = XHR.prototype.open;\n" +
+        "  XHR.prototype.open = function(m, u){ try{ if(isAd(String(u))) this.abort(); }catch(e){} return origOpen.apply(this, arguments); };\n" +
+        "  var iframeAds = document.querySelectorAll('iframe');\n" +
+        "  iframeAds.forEach(function(f){ try{ var h=new URL(f.src).hostname.toLowerCase(); for(var i=0;i<ADS.length;i++){ if(h.indexOf(ADS[i])!==-1){ f.style.display='none'; f.remove(); } } }catch(e){} });\n" +
+        "  window.yt = window.yt || {};\n" +
+        "  window.yt.config_ = window.yt.config_ || {};\n" +
+        "  window.yt.config_.ad_sniffing_allowed = false;\n" +
+        "  window.yt.config_.ad_break = false;\n" +
+        "  console.log('[cope] adblock + youtube patched in iframe');\n" +
+        "})();\n";
+      var s = doc.createElement("script");
+      s.textContent = js.textContent;
+      doc.documentElement.appendChild(s);
+      s.remove();
+    } catch (e) {}
+  }
 
   searchForm.addEventListener("submit", function (e) {
     e.preventDefault();

@@ -10,6 +10,22 @@
   var filtered = [];
   var currentSource = "all";
 
+  var FAV_KEY = "cope_fav_games";
+
+  function readFavs() {
+    try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch (e) { return []; }
+  }
+  function writeFavs(arr) { try { localStorage.setItem(FAV_KEY, JSON.stringify(arr)); } catch (e) {} }
+  function isFav(url) { return readFavs().indexOf(url) !== -1; }
+  function toggleFav(url) {
+    var arr = readFavs();
+    var i = arr.indexOf(url);
+    if (i !== -1) arr.splice(i, 1);
+    else arr.push(url);
+    writeFavs(arr);
+    render();
+  }
+
   var CATALOGS = {
     seraph: {
       name: "Seraph",
@@ -146,10 +162,21 @@
     cat.className = "cat";
     cat.textContent = game.source.toUpperCase();
 
+    var favBtn = document.createElement("button");
+    favBtn.type = "button";
+    favBtn.className = "game-card-fav";
+    favBtn.innerHTML = '<span class="material-symbols-rounded">' + (isFav(game.url) ? "favorite" : "favorite_border") + "</span>";
+    favBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFav(game.url);
+    });
+
     info.appendChild(name);
     info.appendChild(cat);
     link.appendChild(cover);
     link.appendChild(info);
+    link.appendChild(favBtn);
     return link;
   }
 
