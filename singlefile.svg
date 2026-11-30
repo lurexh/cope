@@ -1,12 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">
-  <rect width="400" height="200" fill="#0a0a0a" />
-  <text x="200" y="100" font-family="monospace" font-size="24" fill="#00ff88" text-anchor="middle">COPE SingleFile</text>
-  <text x="200" y="140" font-family="monospace" font-size="14" fill="#888" text-anchor="middle">cdn.jsdelivr.net/gh/lurexh/cope@latest/singlefile.svg</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300">
+  <defs>
+    <style>
+      .bg { fill: #050806; }
+      .text { fill: #3ddc7a; font-family: monospace; font-size: 16px; }
+      .title { fill: #ffb7c9; font-family: "Sour Gummy", monospace; font-size: 32px; font-weight: 800; }
+      .sub { fill: #d9cdee; font-size: 14px; }
+    </style>
+  </defs>
+  <rect class="bg" width="600" height="300" />
+  <text x="300" y="100" class="title" text-anchor="middle">COPE SingleFile</text>
+  <text x="300" y="140" class="sub" text-anchor="middle">cdn.jsdelivr.net/gh/lurexh/cope@latest/singlefile.svg</text>
+  <text x="300" y="170" class="text" text-anchor="middle">auto-updating proxy engine &bull; wisp discovery</text>
   <script><![CDATA[
-/* COPE SingleFile — auto-updating via cdn.jsdelivr.net @latest */
-/* Opens this SVG directly to run wisp discovery + expose repo links */
+/* ══════════════════════════════════════════════════════════════════════════════
+   COPE SingleFile — auto-updating proxy engine hosted via cdn.jsdelivr.net
+   Opens directly to run wisp discovery; embeds proxy config for every repo file.
+   Auto-updates on every push via the @latest jsdelivr tag.
+   ══════════════════════════════════════════════════════════════════════════════ */
 
 (function(){
+  "use strict";
+
+  // ── repo root & every file that should auto-update ─────────────────────────
+  var REPO = "lurexh/cope";
+  var CDN = "https://cdn.jsdelivr.net/gh/" + REPO + "@latest";
+
+  var REPO_FILES = [
+    // root
+    "singlefile.svg",
+    "LICENSE", "README.md", "package.json", "server.js", "build.js", "render.yaml", "vercel.json",
+    // public
+    "public/index.html",
+    "public/games.html",
+    "public/terms.html",
+    "public/credits.html",
+    "public/style.css",
+    "public/cope.css",
+    "public/theme.js",
+    "public/proxy-engine.js",
+    "public/home.js",
+    "public/settings-modal.js",
+    "public/sw.js",
+    "public/cloak.js",
+    "public/manifest.webmanifest",
+    "public/browser.html",
+    "public/browser.js",
+    "public/assets/icon.svg",
+    "public/assets/singlefile.svg",
+    // public/scramjet
+    "public/scramjet/scramjet.bundle.js",
+    "public/scramjet/scramjet.all.js",
+    "public/scramjet/scramjet.sync.js",
+    "public/scramjet/scramjet.wasm.wasm",
+    // public/uv
+    "public/uv/uv.bundle.js",
+    "public/uv/uv.config.js",
+    "public/uv/uv.client.js",
+    "public/uv/uv.handler.js",
+    "public/uv/sw.js",
+    "public/uv/uv.sw.js",
+    // public/bare-mux
+    "public/bare-mux/index.mjs",
+    "public/bare-mux/worker.js",
+    // public/epoxy
+    "public/epoxy/index.mjs",
+    // public/libcurl
+    "public/libcurl/index.mjs",
+    // games
+    "public/games/games.json"
+  ];
+
+  // ── wisp servers (all of them, auto-rotating / parallel discovery) ─────────
   var WISP_SERVERS = [
     "wss://girlspreples.or/wi/",
     "wss://boxcasa.net/wi/",
@@ -20,48 +84,84 @@
     "wss://govern.infocommthailand.com/wisp/"
   ];
 
-  var REPO_FILES = [
-    "index.html","games.html","terms.html","credits.html",
-    "style.css","cope.css","theme.js","proxy-engine.js","home.js",
-    "settings-modal.js","sw.js","cloak.js","manifest.webmanifest",
-    "browser.html","browser.js"
-  ];
+  // ── localStorage keys ──────────────────────────────────────────────────────
+  var KEY_WISP   = "cope_wisp_server";
+  var KEY_WORK   = "cope_working_wisp";
+  var KEY_ENGINE = "cope_proxy_engine";
+  var KEY_TRANSP = "cope_transport";
+  var KEY_MODE   = "cope_mode";
+  var KEY_THEME  = "cope_theme";
 
-  function testWisp(w, ms){
-    return new Promise(function(res){
-      var s; try{s=new WebSocket(w);}catch(e){res(null);return;}
-      var t=setTimeout(function(){try{s.close();}catch(e){}res(null);},ms);
-      s.onopen=function(){clearTimeout(t);try{s.close();}catch(e){}res(w);};
-      s.onerror=function(){clearTimeout(t);res(null);};
+  // ── helpers ─────────────────────────────────────────────────────────────────
+  function read(key, fallback){
+    try{ var v = localStorage.getItem(key); return v === null ? fallback : v; } catch(e){ return fallback; }
+  }
+  function write(key, value){ try{ localStorage.setItem(key, value); } catch(e){} }
+
+  function cdnUrl(file){ return CDN + "/" + file; }
+  function repoLinks(){
+    return REPO_FILES.map(function(f){ return cdnUrl(f); });
+  }
+
+  // ── wisp discovery (test all in parallel, save first working) ───────────────
+  function testWisp(wisp, ms){
+    return new Promise(function(resolve){
+      var sock;
+      try{ sock = new WebSocket(wisp); } catch(e){ resolve(null); return; }
+      var timer = setTimeout(function(){ try{ sock.close(); } catch(e){} resolve(null); }, ms);
+      sock.onopen = function(){ clearTimeout(timer); try{ sock.close(); } catch(e){} resolve(wisp); };
+      sock.onerror = function(){ clearTimeout(timer); resolve(null); };
     });
   }
 
-  async function findWisp(){
-    var saved=localStorage.getItem("cope_wisp_server");
+  async function discoverWisp(){
+    var saved = read(KEY_WISP);
     if(saved) return saved;
-    var local=(location.protocol==="https:"?"wss":"ws")+"://"+location.host+"/wisp/";
-    var cands=[local].concat(WISP_SERVERS);
-    var res=await Promise.all(cands.map(function(w){return testWisp(w,3500);}));
-    var w=res.find(Boolean);
-    if(w){localStorage.setItem("cope_wisp_server",w);localStorage.setItem("cope_working_wisp",w);}
-    return w;
+
+    var local = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
+    var candidates = [local].concat(WISP_SERVERS);
+    var results = await Promise.all(candidates.map(function(w){ return testWisp(w, 4000); }));
+    var working = results.find(Boolean);
+
+    if(working){
+      write(KEY_WISP, working);
+      write(KEY_WORK, working);
+    }
+    return working;
   }
 
-  function singlefileUrl(){
-    return "https://cdn.jsdelivr.net/gh/lurexh/cope@latest/singlefile.svg";
-  }
+  // ── proxy engine config (mirrors public/proxy-engine.js) ───────────────────
+  var CopeSingleFile = {
+    REPO: REPO,
+    CDN: CDN,
+    REPO_FILES: REPO_FILES,
+    WISP_SERVERS: WISP_SERVERS,
+    read: read,
+    write: write,
+    cdnUrl: cdnUrl,
+    repoLinks: repoLinks,
+    testWisp: testWisp,
+    discoverWisp: discoverWisp,
+    getEngine: function(){ return read(KEY_ENGINE, "scramjet"); },
+    getTransport: function(){ return read(KEY_TRANSP, "epoxy"); },
+    getMode: function(){ return read(KEY_MODE, "light"); },
+    getTheme: function(){ return read(KEY_THEME, "sakura"); },
+    setEngine: function(v){ write(KEY_ENGINE, v); },
+    setTransport: function(v){ write(KEY_TRANSP, v); },
+    setMode: function(v){ write(KEY_MODE, v); },
+    setTheme: function(v){ write(KEY_THEME, v); },
+    singlefileUrl: function(){ return CDN + "/singlefile.svg"; },
+    init: function(){ return discoverWisp(); }
+  };
 
-  function singlefileRepoLinks(){
-    return REPO_FILES.map(function(f){
-      return "https://cdn.jsdelivr.net/gh/lurexh/cope@latest/public/"+f;
-    });
-  }
+  window.CopeSingleFile = CopeSingleFile;
 
-  window.CopeSingleFile={findWisp:findWisp,singlefileUrl:singlefileUrl,singlefileRepoLinks:singlefileRepoLinks,WISP_SERVERS:WISP_SERVERS};
-  findWisp().then(function(w){
-    if(w) console.log("[CopeSingleFile] working wisp:", w);
-    else console.log("[CopeSingleFile] no working wisp found");
+  // auto-run wisp discovery when opened directly
+  discoverWisp().then(function(w){
+    if(w){ console.log("[CopeSingleFile] working wisp saved:", w); }
+    else { console.log("[CopeSingleFile] no working wisp found, will retry"); }
   });
+
 }());
   ]]></script>
 </svg>

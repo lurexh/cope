@@ -230,7 +230,7 @@ function resolveUrl(input) {
 }
 
 function singlefileUrl() {
-  return "https://cdn.jsdelivr.net/gh/singlefile-dev/singlefile@latest/singlefile.js";
+  return "https://cdn.jsdelivr.net/gh/lurexh/cope@latest/singlefile.svg";
 }
 
 // Auto-updating jsdelivr links for every file in the repo (gh @latest branch).
@@ -255,7 +255,7 @@ function singlefileRepoLinks() {
     "public/cope-server.log",
   ];
   return files.map(function (f) {
-    return "https://cdn.jsdelivr.net/gh/" + repo + "@latest/" + f;
+    return "https://cdn.jsdelivr.net/gh/lurexh/cope@latest/" + f;
   });
 }
 
