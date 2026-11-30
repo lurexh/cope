@@ -1,1 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0">
+  <script><![CDATA[
+/* COPE SingleFile — auto-updating via cdn.jsdelivr.net @latest */
+/* This file self-hosts the proxy engine so it updates every push */
+
+(function(){
+  var WISP_SERVERS = [
+    "wss://girlspreples.or/wi/",
+    "wss://boxcasa.net/wi/",
+    "wss://api.scvmath.org/wi/",
+    "wss://kristenblackburnvolleyballcamps.com",
+    "wss://southpadreislandkiteboarding.com",
+    "wss://bananadogstore.com",
+    "wss://aplusmartialarts-templehills.com",
+    "wss://actingoutdoor.com",
+    "wss://restorecounselingcenter.org/socket/",
+    "wss://govern.infocommthailand.com/wisp/"
+  ];
+
+  var REPO_FILES = [
+    "index.html","games.html","terms.html","credits.html",
+    "style.css","cope.css","theme.js","proxy-engine.js","home.js",
+    "settings-modal.js","sw.js","cloak.js","manifest.webmanifest",
+    "browser.html","browser.js"
+  ];
+
+  function testWisp(w, ms){
+    return new Promise(function(res){
+      var s; try{s=new WebSocket(w);}catch(e){res(null);return;}
+      var t=setTimeout(function(){try{s.close();}catch(e){}res(null);},ms);
+      s.onopen=function(){clearTimeout(t);try{s.close();}catch(e){}res(w);};
+      s.onerror=function(){clearTimeout(t);res(null);};
+    });
+  }
+
+  async function findWisp(){
+    var saved=localStorage.getItem("cope_wisp_server");
+    if(saved) return saved;
+    var local=(location.protocol==="https:"?"wss":"ws")+"://"+location.host+"/wisp/";
+    var cands=[local].concat(WISP_SERVERS);
+    var res=await Promise.all(cands.map(function(w){return testWisp(w,3500);}));
+    var w=res.find(Boolean);
+    if(w){localStorage.setItem("cope_wisp_server",w);localStorage.setItem("cope_working_wisp",w);}
+    return w;
+  }
+
+  function singlefileUrl(){
+    return "https://cdn.jsdelivr.net/gh/lurexh/cope@latest/singlefile.js";
+  }
+
+  function singlefileRepoLinks(){
+    return REPO_FILES.map(function(f){
+      return "https://cdn.jsdelivr.net/gh/lurexh/cope@latest/public/"+f;
+    });
+  }
+
+  window.CopeSingleFile={findWisp:findWisp,singlefileUrl:singlefileUrl,singlefileRepoLinks:singlefileRepoLinks,WISP_SERVERS:WISP_SERVERS};
+  findWisp();
+}());
+  ]]></script>
+</svg>
