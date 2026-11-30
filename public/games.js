@@ -1,51 +1,97 @@
 (function () {
   var gridEl = document.getElementById("gGamesGrid");
+  var countEl = document.getElementById("gGameCount");
+  var countHero = document.getElementById("copeGameCount");
   var emptyEl = document.getElementById("gEmptyState");
   var searchInput = document.getElementById("gSearchInput");
-  var sourceSelect = document.getElementById("gSource");
+  var pillsEl = document.getElementById("gSourcePills");
 
   var games = [];
   var filtered = [];
   var currentSource = "all";
 
   var CATALOGS = {
-    ckv: {
-      name: "ckv",
-      json: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main/ckv.json",
-      coverBase: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main/covers/",
-      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main/ckv/",
+    seraph: {
+      name: "Seraph",
+      json: "https://cdn.jsdelivr.net/gh/gmshelf/seraph@main/seraph.json",
+      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/seraph@main",
+      icon: "sports_esports",
+      parse: function (data) {
+        var list = data || [];
+        return list.map(function (g) {
+          var url = g.url || "";
+          return {
+            name: g.name || "Untitled",
+            url: url.startsWith("/") ? this.gameBase + url : url,
+            source: "seraph",
+            cover: ""
+          };
+        }, this);
+      }
+    },
+    truffled: {
+      name: "Truffled",
+      json: "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main/truffled.json",
+      coverBase: "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main/covers/",
+      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main",
+      icon: "videogame_asset",
       parse: function (data) {
         var list = data.games || data || [];
         return list.map(function (g) {
           var img = g.img || "";
+          var url = g.url || "";
           return {
             name: g.name || "Untitled",
-            url: g.url || "",
-            cover: img ? (img.startsWith("/") ? "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main" + img : img) : "",
-            source: "ckv"
+            url: url.startsWith("/") ? this.gameBase + url : url,
+            source: "truffled",
+            cover: img ? (img.startsWith("/") ? "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main" + img : img) : ""
           };
-        });
+        }, this);
       }
     },
     ugs: {
-      name: "ugs",
+      name: "UGS",
       json: "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main/ugs.json",
       coverBase: "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main/",
-      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main/",
+      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main",
+      icon: "extension",
       parse: function (data) {
         var list = data || [];
         return list.map(function (g) {
           var img = g.img || "";
+          var url = g.url || "";
           return {
             name: g.name || "Untitled",
-            url: g.url || "",
-            cover: img ? (img.startsWith("/") ? "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main" + img : img) : "",
-            source: "ugs"
+            url: url.startsWith("/") ? this.gameBase + url : url,
+            source: "ugs",
+            cover: img ? (img.startsWith("/") ? "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main" + img : img) : ""
           };
-        });
+        }, this);
+      }
+    },
+    ckv: {
+      name: "CKV",
+      json: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main/ckv.json",
+      coverBase: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main/covers/",
+      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main",
+      icon: "casino",
+      parse: function (data) {
+        var list = data.games || data || [];
+        return list.map(function (g) {
+          var img = g.img || "";
+          var url = g.url || "";
+          return {
+            name: g.name || "Untitled",
+            url: url.startsWith("/") ? this.gameBase + url : url,
+            source: "ckv",
+            cover: img ? (img.startsWith("/") ? "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main" + img : img) : ""
+          };
+        }, this);
       }
     }
   };
+
+  var SOURCE_ORDER = ["seraph", "truffled", "ugs", "ckv"];
 
   function buildCard(game) {
     var link = document.createElement("a");
@@ -61,15 +107,32 @@
     var cover = document.createElement("span");
     cover.className = "cover";
     if (game.cover) {
-      cover.style.backgroundImage = "url('" + game.cover + "')";
+      var img = document.createElement("img");
+      img.src = game.cover;
+      img.alt = "";
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      img.style.width = "100%";
+      img.style.height = "100%";
+      img.style.objectFit = "cover";
+      img.style.display = "block";
+      img.onerror = function () {
+        cover.style.backgroundImage = "none";
+        cover.textContent = game.name.charAt(0).toUpperCase();
+        cover.style.color = "#ffffff";
+        cover.style.backgroundColor = varSafe("--accent-soft", "#1f4a2c");
+      };
+      cover.appendChild(img);
     } else {
       cover.textContent = game.name.charAt(0).toUpperCase();
+      cover.style.color = "#ffffff";
+      cover.style.backgroundColor = varSafe("--accent-soft", "#1f4a2c");
       cover.style.display = "flex";
       cover.style.alignItems = "center";
       cover.style.justifyContent = "center";
       cover.style.fontWeight = "800";
       cover.style.fontSize = "20px";
-      cover.style.color = "#ffffff";
+      cover.style.fontFamily = "var(--font-display)";
     }
 
     var info = document.createElement("span");
@@ -81,7 +144,7 @@
 
     var cat = document.createElement("span");
     cat.className = "cat";
-    cat.textContent = (game.source || "game").toUpperCase();
+    cat.textContent = game.source.toUpperCase();
 
     info.appendChild(name);
     info.appendChild(cat);
@@ -90,23 +153,24 @@
     return link;
   }
 
+  function varSafe(varName, fallback) {
+    try {
+      var v = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+      if (v) return v;
+    } catch (e) {}
+    return fallback;
+  }
+
   function launchGame(game) {
     var url = game.url;
     if (!url) return;
 
-    // Resolve to full https URL for the proxy
-    var fullUrl = url;
-    if (url.startsWith("/")) {
-      fullUrl = "https://cdn.jsdelivr.net/gh/gmshelf/" + game.source + "@main" + url;
-    }
-
     window.CopeProxy.ensureEngine(function (msg) {
       // status ignored
     }).then(function (engine) {
-      var encoded = engine.encode(fullUrl);
+      var encoded = engine.encode(url);
       var win = window.open(encoded, "_blank");
       if (!win) {
-        // fallback: cloak into about:blank
         var cloak = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>" +
           game.name + "</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#000}" +
           "iframe{border:none;width:100%;height:100%;display:block}</style></head><body>" +
@@ -115,8 +179,7 @@
         window.open(URL.createObjectURL(blob), "_blank");
       }
     }).catch(function (err) {
-      // fallback: open directly
-      window.open(fullUrl, "_blank");
+      window.open(url, "_blank");
     });
   }
 
@@ -126,6 +189,9 @@
       if (currentSource !== "all" && g.source !== currentSource) return false;
       return !query || g.name.toLowerCase().indexOf(query) !== -1;
     });
+
+    countEl.textContent = filtered.length + " game" + (filtered.length !== 1 ? "s" : "");
+    countHero.textContent = "Browse and play " + filtered.length + " games";
 
     gridEl.innerHTML = "";
     emptyEl.hidden = filtered.length !== 0;
@@ -148,11 +214,41 @@
       });
   }
 
+  function renderPills() {
+    pillsEl.innerHTML = "";
+    var allPill = document.createElement("button");
+    allPill.className = "source-pill" + (currentSource === "all" ? " active" : "");
+    allPill.innerHTML = '<span class="material-symbols-rounded">games</span>All';
+    allPill.type = "button";
+    allPill.addEventListener("click", function () {
+      currentSource = "all";
+      renderPills();
+      render();
+    });
+    pillsEl.appendChild(allPill);
+
+    SOURCE_ORDER.forEach(function (key) {
+      var cat = CATALOGS[key];
+      var pill = document.createElement("button");
+      pill.className = "source-pill" + (currentSource === key ? " active" : "");
+      pill.type = "button";
+      pill.innerHTML = '<span class="material-symbols-rounded">' + cat.icon + "</span>" + cat.name;
+      pill.addEventListener("click", function () {
+        currentSource = key;
+        renderPills();
+        render();
+      });
+      pillsEl.appendChild(pill);
+    });
+  }
+
   function loadAll() {
     gridEl.innerHTML = "";
     emptyEl.hidden = true;
+    countEl.textContent = "loading&hellip;";
+    countHero.textContent = "loading games&hellip;";
 
-    var keys = currentSource === "all" ? ["ckv", "ugs"] : [currentSource];
+    var keys = currentSource === "all" ? SOURCE_ORDER : [currentSource];
     var promises = keys.map(function (k) { return loadCatalog(k); });
 
     Promise.all(promises).then(function (results) {
@@ -168,11 +264,7 @@
     });
   }
 
-  sourceSelect.addEventListener("change", function () {
-    currentSource = sourceSelect.value;
-    loadAll();
-  });
   searchInput.addEventListener("input", render);
-
+  renderPills();
   loadAll();
 })();
