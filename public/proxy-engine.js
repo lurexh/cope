@@ -3,6 +3,7 @@ var TRANSPORT_KEY = "cope_transport";
 var SEARCH_KEY = "cope_search_engine";
 var WISP_KEY = "cope_wisp_server";
 var SINGLEFILE_KEY = "cope_singlefile";
+var WORKING_WISP_KEY = "cope_working_wisp";
 
 var SEARCH_ENGINES = {
   duckduckgo: { label: "DuckDuckGo", url: "https://duckduckgo.com/?q=" },
@@ -59,6 +60,14 @@ function getSinglefile() {
   try { return localStorage.getItem(SINGLEFILE_KEY) || "off"; } catch (e) { return "off"; }
 }
 
+function getWorkingWisp() {
+  try { return localStorage.getItem(WORKING_WISP_KEY) || ""; } catch (e) { return ""; }
+}
+
+function saveWorkingWisp(wisp) {
+  try { localStorage.setItem(WORKING_WISP_KEY, wisp); } catch (e) {}
+}
+
 function loadScript(src) {
   if (loadedScripts[src]) return loadedScripts[src];
   loadedScripts[src] = new Promise(function (resolve, reject) {
@@ -84,9 +93,23 @@ function withTimeout(promise, ms, label) {
   ]);
 }
 
-// Try connecting to multiple wisps in parallel; return the first that works.
+// Test many wisps in parallel, return the first that opens. 2s timeout each.
+function testWisp(wisp, ms) {
+  return new Promise(function (resolve) {
+    var ws;
+    try { ws = new WebSocket(wisp); } catch (e) { resolve(null); return; }
+    var t = setTimeout(function () { try { ws.close(); } catch (e) {} resolve(null); }, ms);
+    ws.onopen = function () {
+      clearTimeout(t);
+      try { ws.close(); } catch (e) {}
+      resolve(wisp);
+    };
+    ws.onerror = function () { clearTimeout(t); resolve(null); };
+  });
+}
+
 async function getFastestWisp() {
-  var saved = localStorage.getItem("cope_wisp_server");
+  var saved = getWorkingWisp();
   if (saved) return saved;
 
   var custom = getCustomWisp();
@@ -95,34 +118,11 @@ async function getFastestWisp() {
   var localWisp = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
   var candidates = [localWisp].concat(WISP_SERVERS);
 
-  var localAvailable = false;
-  try {
-    localAvailable = await fetch("/api/wisp-available").then(function (r) { return r.ok; }).catch(function () { return false; });
-  } catch (e) {}
-  if (!localAvailable) candidates.shift();
+  var results = await Promise.all(candidates.map(function (w) { return testWisp(w, 2000); }));
+  var working = results.find(Boolean);
 
-  var settled = false;
-  return new Promise(function (resolve) {
-    var timeout = setTimeout(function () {
-      if (!settled) { settled = true; resolve(candidates[candidates.length - 1]); }
-    }, 4000);
-
-    candidates.forEach(function (wisp) {
-      if (settled) return;
-      var ws;
-      try {
-        ws = new WebSocket(wisp);
-      } catch (e) { return; }
-      ws.onopen = function () {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeout);
-        try { ws.close(); } catch (e) {}
-        resolve(wisp);
-      };
-      ws.onerror = function () { /* try next */ };
-    });
-  });
+  if (working) saveWorkingWisp(working);
+  return working || candidates[candidates.length - 1];
 }
 
 async function waitForActivation(reg) {
@@ -131,7 +131,7 @@ async function waitForActivation(reg) {
   var sw = reg.installing || reg.waiting;
   if (!sw) return;
   await new Promise(function (resolve) {
-    var t = setTimeout(resolve, 3000);
+    var t = setTimeout(resolve, 2000);
     sw.addEventListener("statechange", function handler() {
       if (this.state === "activated") {
         this.removeEventListener("statechange", handler);
@@ -143,8 +143,8 @@ async function waitForActivation(reg) {
 }
 
 async function registerWorker(path, scope) {
-  var reg = await withTimeout(navigator.serviceWorker.register(path, { scope: scope }), 8000, "sw register");
-  await withTimeout(waitForActivation(reg), 8000, "sw activate");
+  var reg = await withTimeout(navigator.serviceWorker.register(path, { scope: scope }), 5000, "sw register");
+  await withTimeout(waitForActivation(reg), 3000, "sw activate");
   return reg;
 }
 
@@ -152,7 +152,7 @@ async function configureTransport(wisp) {
   var BareMux = await import("/bare-mux/index.mjs");
   var conn = new BareMux.BareMuxConnection("/bare-mux/worker.js");
   var transportPath = getTransport() === "openssl" ? "/libcurl/index.mjs" : "/epoxy/index.mjs";
-  await withTimeout(conn.setTransport(transportPath, [{ wisp: wisp }]), 8000, "transport setup");
+  await withTimeout(conn.setTransport(transportPath, [{ wisp: wisp }]), 5000, "transport setup");
 }
 
 async function ensureEngine(onStatus) {
@@ -197,7 +197,7 @@ async function ensureEngine(onStatus) {
         },
       });
       status("starting scramjet...");
-      await withTimeout(scramjetController.init(), 8000, "scramjet init");
+      await withTimeout(scramjetController.init(), 5000, "scramjet init");
     }
     status("registering worker...");
     await registerWorker("/sw.js", "/scramjet/");

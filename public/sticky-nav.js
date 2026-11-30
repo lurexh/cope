@@ -2,11 +2,8 @@
   var LINKS = [
     { href: "/", icon: "home", label: "home" },
     { href: "/games.html", icon: "sports_esports", label: "games" },
-    { href: "/apps.html", icon: "apps", label: "apps" },
-    { href: "/movies.html", icon: "movie", label: "movies" },
-    { href: "/cloud-gaming.html", icon: "cloud", label: "cloud gaming" },
-    { href: "/chat.html", icon: "forum", label: "chat" },
-    { href: "/ai.html", icon: "smart_toy", label: "ai" },
+    { href: "/terms.html", icon: "gavel", label: "terms" },
+    { href: "/credits.html", icon: "favorite", label: "credits" },
   ];
 
   var path = location.pathname;

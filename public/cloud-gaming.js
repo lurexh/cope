@@ -1,40 +1,20 @@
 (function () {
-  var gridEl = document.getElementById("gamesGrid");
-  var emptyEl = document.getElementById("emptyState");
-  var searchInput = document.getElementById("searchInput");
-  var countEl = document.getElementById("copeGameCount");
+  var gridEl = document.getElementById("cgGamesGrid");
+  var emptyEl = document.getElementById("cgEmptyState");
+  var searchInput = document.getElementById("cgSearchInput");
 
   var games = [];
   var filtered = [];
 
-  function openAboutBlank(url) {
-    var win = window.open("about:blank", "_blank");
-    if (!win) return;
-    var d = win.document;
-    d.title = "about:blank";
-    d.body.style.cssText = "margin:0;height:100%;background:#000";
-    d.documentElement.style.height = "100%";
-    var frame = d.createElement("iframe");
-    frame.src = url;
-    frame.style.cssText = "border:none;position:fixed;inset:0;width:100%;height:100%;display:block";
-    d.body.appendChild(frame);
-  }
-
-  function gameHref(game) {
-    return "/game.html?url=" + encodeURIComponent(game.url) + "&title=" + encodeURIComponent(game.title);
-  }
-
   function buildCard(game) {
     var link = document.createElement("a");
     link.className = "game-card";
-    link.href = gameHref(game);
+    link.href = "#";
     link.title = game.title;
 
     link.addEventListener("click", function (e) {
-      if (e.shiftKey || localStorage.getItem("cope_launch_mode") === "about-blank") {
-        e.preventDefault();
-        openAboutBlank(gameHref(game));
-      }
+      e.preventDefault();
+      launchGame(game);
     });
 
     var cover = document.createElement("span");
@@ -50,7 +30,7 @@
 
     var cat = document.createElement("span");
     cat.className = "cat";
-    cat.textContent = game.category || "game";
+    cat.textContent = game.category || "cloud";
 
     info.appendChild(name);
     info.appendChild(cat);
@@ -59,15 +39,44 @@
     return link;
   }
 
+  function launchGame(game) {
+    var url = game.url;
+    if (!url) return;
+
+    // Ensure proxy engine is ready, then open the proxied URL in a new tab.
+    window.CopeProxy.ensureEngine(function (msg) {
+      // status updates ignored here
+    }).then(function (engine) {
+      var encoded = engine.encode(url);
+      var win = window.open(encoded, "_blank");
+      if (!win) {
+        // fallback: cloak into about:blank
+        var cloak = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>" +
+          game.title + "</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#000}" +
+          "iframe{border:none;width:100%;height:100%;display:block}</style></head><body>" +
+          "<iframe src=\"" + encoded + "\" allow=\"fullscreen\"></iframe></body></html>";
+        var blob = new Blob([cloak], { type: "text/html" });
+        var blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, "_blank");
+      }
+    }).catch(function (err) {
+      alert("proxy failed: " + (err && err.message ? err.message : err));
+    });
+  }
+
   function updateCount() {
     if (!countEl) return;
     var query = searchInput.value.trim();
     if (query) {
-      countEl.textContent = "Browse and play " + filtered.length + " of " + games.length + " games";
+      countEl.textContent = "Browse and play " + filtered.length + " of " + games.length + " cloud games";
     } else {
-      countEl.textContent = "Browse and play " + games.length + " games";
+      countEl.textContent = "Browse and play " + games.length + " cloud games";
     }
   }
+
+  var countEl = document.createElement("p");
+  countEl.className = "game-count";
+  gridEl.parentNode.insertBefore(countEl, gridEl);
 
   function render() {
     var query = searchInput.value.trim().toLowerCase();
@@ -87,7 +96,7 @@
 
   searchInput.addEventListener("input", render);
 
-  fetch("/games.json")
+  fetch("/cloud-gaming.json")
     .then(function (res) { return res.json(); })
     .then(function (data) {
       games = data;
@@ -98,7 +107,7 @@
     .catch(function (err) {
       gridEl.innerHTML = "";
       emptyEl.hidden = false;
-      emptyEl.textContent = "couldn't load games.json — check the console";
+      emptyEl.textContent = "couldn't load cloud-gaming.json — check the console";
       console.error(err);
     });
 })();
