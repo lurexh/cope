@@ -4,35 +4,17 @@
   var countHero = document.getElementById("copeGameCount");
   var emptyEl = document.getElementById("gEmptyState");
   var searchInput = document.getElementById("gSearchInput");
-  var pillsEl = document.getElementById("gSourcePills");
+  var sourceSelect = document.getElementById("gSource");
 
   var games = [];
   var filtered = [];
   var currentSource = "all";
 
-  var FAV_KEY = "cope_fav_games";
-
-  function readFavs() {
-    try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch (e) { return []; }
-  }
-  function writeFavs(arr) { try { localStorage.setItem(FAV_KEY, JSON.stringify(arr)); } catch (e) {} }
-  function isFav(url) { return readFavs().indexOf(url) !== -1; }
-  function toggleFav(url) {
-    var arr = readFavs();
-    var i = arr.indexOf(url);
-    if (i !== -1) arr.splice(i, 1);
-    else arr.push(url);
-    writeFavs(arr);
-    render();
-  }
-
-  var CDN = "https://cdn.jsdelivr.net/gh/gmshelf/";
-
   var CATALOGS = {
     seraph: {
       name: "Seraph",
-      json: CDN + "seraph@main/seraph.json",
-      gameBase: CDN + "seraph@main",
+      json: "https://cdn.jsdelivr.net/gh/gmshelf/seraph@main/seraph.json",
+      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/seraph@main",
       icon: "sports_esports",
       parse: function (data) {
         var list = data || [];
@@ -49,9 +31,9 @@
     },
     truffled: {
       name: "Truffled",
-      json: CDN + "truffled@main/truffled.json",
-      coverBase: CDN + "truffled@main/covers/",
-      gameBase: CDN + "truffled@main",
+      json: "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main/truffled.json",
+      coverBase: "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main/covers/",
+      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main",
       icon: "videogame_asset",
       parse: function (data) {
         var list = data.games || data || [];
@@ -62,16 +44,16 @@
             name: g.name || "Untitled",
             url: url.startsWith("/") ? this.gameBase + url : url,
             source: "truffled",
-            cover: img ? (img.startsWith("/") ? CDN + "truffled@main" + img : img) : ""
+            cover: img ? (img.startsWith("/") ? "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main" + img : img) : ""
           };
         }, this);
       }
     },
     ugs: {
       name: "UGS",
-      json: CDN + "ugs@main/ugs.json",
-      coverBase: CDN + "ugs@main/",
-      gameBase: CDN + "ugs@main",
+      json: "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main/ugs.json",
+      coverBase: "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main/",
+      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main",
       icon: "extension",
       parse: function (data) {
         var list = data || [];
@@ -82,16 +64,16 @@
             name: g.name || "Untitled",
             url: url.startsWith("/") ? this.gameBase + url : url,
             source: "ugs",
-            cover: img ? (img.startsWith("/") ? CDN + "ugs@main" + img : img) : ""
+            cover: img ? (img.startsWith("/") ? "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main" + img : img) : ""
           };
         }, this);
       }
     },
     ckv: {
       name: "CKV",
-      json: CDN + "ckv@main/ckv.json",
-      coverBase: CDN + "ckv@main/covers/",
-      gameBase: CDN + "ckv@main",
+      json: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main/ckv.json",
+      coverBase: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main/covers/",
+      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main",
       icon: "casino",
       parse: function (data) {
         var list = data.games || data || [];
@@ -102,7 +84,7 @@
             name: g.name || "Untitled",
             url: url.startsWith("/") ? this.gameBase + url : url,
             source: "ckv",
-            cover: img ? (img.startsWith("/") ? CDN + "ckv@main" + img : img) : ""
+            cover: img ? (img.startsWith("/") ? "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main" + img : img) : ""
           };
         }, this);
       }
@@ -172,12 +154,11 @@
 
     var favBtn = document.createElement("button");
     favBtn.type = "button";
-    favBtn.className = "game-card-fav" + (isFav(game.url) ? " favorited" : "");
-    favBtn.innerHTML = '<span class="material-symbols-rounded">' + (isFav(game.url) ? "favorite" : "favorite_border") + "</span>";
+    favBtn.className = "game-card-fav";
+    favBtn.innerHTML = '<span class="material-symbols-rounded">favorite_border</span>';
     favBtn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
-      toggleFav(game.url);
     });
 
     info.appendChild(name);
@@ -225,7 +206,7 @@
     });
 
     countEl.textContent = filtered.length + " game" + (filtered.length !== 1 ? "s" : "");
-    countHero.textContent = "Browse and play " + filtered.length + " games";
+    countHero.textContent = filtered.length + " games";
 
     gridEl.innerHTML = "";
     emptyEl.hidden = filtered.length !== 0;
@@ -248,39 +229,14 @@
       });
   }
 
-  function renderPills() {
-    pillsEl.innerHTML = "";
-    var allPill = document.createElement("button");
-    allPill.className = "source-pill" + (currentSource === "all" ? " active" : "");
-    allPill.innerHTML = '<span class="material-symbols-rounded">games</span>All';
-    allPill.type = "button";
-    allPill.addEventListener("click", function () {
-      currentSource = "all";
-      renderPills();
-      render();
-    });
-    pillsEl.appendChild(allPill);
-
-    SOURCE_ORDER.forEach(function (key) {
-      var cat = CATALOGS[key];
-      var pill = document.createElement("button");
-      pill.className = "source-pill" + (currentSource === key ? " active" : "");
-      pill.type = "button";
-      pill.innerHTML = '<span class="material-symbols-rounded">' + cat.icon + "</span>" + cat.name;
-      pill.addEventListener("click", function () {
-        currentSource = key;
-        renderPills();
-        render();
-      });
-      pillsEl.appendChild(pill);
-    });
+  function renderSourceSelect() {
+    // Already rendered in HTML, just set value
+    sourceSelect.value = currentSource;
   }
 
   function loadAll() {
     gridEl.innerHTML = "";
     emptyEl.hidden = true;
-    countEl.textContent = "loading&hellip;";
-    countHero.textContent = "loading games&hellip;";
 
     var keys = currentSource === "all" ? SOURCE_ORDER : [currentSource];
     var promises = keys.map(function (k) { return loadCatalog(k); });
@@ -301,14 +257,18 @@
 
       render();
     }).catch(function (err) {
-      gridEl.innerHTML = '<div class="loading-state" style="grid-column:1/-1;text-align:center;padding:40px 0;">' +
-        '<p style="color:var(--text-muted);">Failed to load game catalogs.</p>' +
-        '</div>';
-      emptyEl.hidden = true;
+      console.error("Failed to load games", err);
     });
   }
 
+  sourceSelect.addEventListener("change", function () {
+    currentSource = sourceSelect.value;
+    renderSourceSelect();
+    render();
+  });
+
   searchInput.addEventListener("input", render);
-  renderPills();
-  loadAll();
+
+  // Don't auto-load games - wait for user to select a source
+  renderSourceSelect();
 })();

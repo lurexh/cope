@@ -63,39 +63,30 @@
   .cope-games-search input::placeholder {
     color: var(--text-muted);
   }
-  .source-pills {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 24px;
-  }
-  .source-pill {
+  .source-select {
     display: flex;
     align-items: center;
-    gap: 8px;
-    border: 2px solid var(--border);
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .source-select select {
+    flex: 1;
+    min-width: 0;
     background: var(--bg-elevated);
-    color: var(--text);
+    border: 2px solid var(--border);
     border-radius: 999px;
-    padding: 8px 16px;
+    padding: 10px 16px;
+    color: var(--text);
     font-family: var(--font-body);
     font-weight: 800;
     font-size: 14px;
     cursor: pointer;
-    transition: all 0.15s ease;
+    outline: none;
     text-transform: lowercase;
   }
-  .source-pill:hover {
-    border-color: var(--accent);
-    color: var(--accent-bright);
-  }
-  .source-pill.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #ffffff;
-  }
-  .source-pill .material-symbols-rounded {
-    font-size: 18px;
+  .source-select select option {
+    background: var(--bg-elevated);
+    color: var(--text);
   }
   .games-grid {
     display: grid;
@@ -206,23 +197,27 @@
   <section class="cope-games-head">
     <a href="/" class="cope-back-btn" style="display:inline-flex;align-items:center;gap:6px;color:var(--accent-bright);font-weight:800;text-decoration:none;margin-right:24px;font-family:var(--font-body);font-size:17px;"><span style="font-size:20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4));">&lt;</span><span>Back to home</span></a>
     <h1>Games</h1>
-    <p id="copeGameCount">loading games&hellip;</p>
+    <p id="copeGameCount">0 games</p>
     <div class="cope-games-search">
       <span class="material-symbols-rounded">search</span>
       <input id="gSearchInput" type="text" placeholder="Search games…" autocomplete="off" />
     </div>
   </section>
 
-  <div class="source-pills" id="gSourcePills"></div>
+  <div class="source-select">
+    <span class="material-symbols-rounded">folder</span>
+    <select id="gSource" class="source-picker">
+      <option value="all">All sources</option>
+      <option value="seraph">Seraph</option>
+      <option value="truffled">Truffled</option>
+      <option value="ugs">UGS</option>
+      <option value="ckv">CKV</option>
+    </select>
+  </div>
 
   <div class="game-count" id="gGameCount">0 games</div>
 
-  <section class="games-grid" id="gGamesGrid">
-    <div class="loading-state">
-      <div class="spinner"></div>
-      <p>loading games&hellip;</p>
-    </div>
-  </section>
+  <section class="games-grid" id="gGamesGrid"></section>
 
   <p class="empty-state" id="gEmptyState" hidden>nothing matches that &mdash; try a different search</p>
 </main>
