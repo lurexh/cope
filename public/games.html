@@ -24,12 +24,12 @@
     line-height: 1;
     margin: 0 0 8px;
     color: var(--text);
-    display: inline-block;
   }
-  .cope-games-head p {
+  .cope-games-head .game-count {
+    font-size: 13px;
+    font-weight: 700;
     color: var(--text-muted);
-    font-size: 16px;
-    margin: 0 0 16px;
+    margin: 0;
   }
   .cope-games-search {
     display: flex;
@@ -83,6 +83,7 @@
     cursor: pointer;
     outline: none;
     text-transform: lowercase;
+    appearance: none;
   }
   .source-select select option {
     background: var(--bg-elevated);
@@ -173,17 +174,6 @@
     padding: 60px 0;
     font-size: 15px;
   }
-  .game-count {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-muted);
-    margin-bottom: 8px;
-  }
-  #copeGameCount {
-    font-size: 16px;
-    color: var(--text-muted);
-    margin-bottom: 16px;
-  }
   .cope-page-main {
     max-width: 1500px;
     margin: 0 auto;
@@ -195,9 +185,8 @@
 
 <main class="cope-page-main">
   <section class="cope-games-head">
-    <a href="/" class="cope-back-btn" style="display:inline-flex;align-items:center;gap:6px;color:var(--accent-bright);font-weight:800;text-decoration:none;margin-right:24px;font-family:var(--font-body);font-size:17px;"><span style="font-size:20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4));">&lt;</span><span>Back to home</span></a>
+    <a href="/" class="cope-back-btn" style="display:inline-flex;align-items:center;gap:6px;color:var(--accent-bright);font-weight:800;text-decoration:none;margin-bottom:14px;font-family:var(--font-body);font-size:17px;"><span style="font-size:20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4));">&lt;</span><span>Back to home</span></a>
     <h1>Games</h1>
-    <p id="copeGameCount">0 games</p>
     <div class="cope-games-search">
       <span class="material-symbols-rounded">search</span>
       <input id="gSearchInput" type="text" placeholder="Search games…" autocomplete="off" />

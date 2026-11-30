@@ -1,7 +1,6 @@
 (function () {
   var gridEl = document.getElementById("gGamesGrid");
   var countEl = document.getElementById("gGameCount");
-  var countHero = document.getElementById("copeGameCount");
   var emptyEl = document.getElementById("gEmptyState");
   var searchInput = document.getElementById("gSearchInput");
   var sourceSelect = document.getElementById("gSource");
@@ -206,7 +205,6 @@
     });
 
     countEl.textContent = filtered.length + " game" + (filtered.length !== 1 ? "s" : "");
-    countHero.textContent = filtered.length + " games";
 
     gridEl.innerHTML = "";
     emptyEl.hidden = filtered.length !== 0;
