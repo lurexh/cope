@@ -201,7 +201,6 @@
     if (!url) return;
 
     window.CopeProxy.ensureEngine(function (msg) {
-      // status ignored
     }).then(function (engine) {
       var encoded = engine.encode(url);
       var win = window.open(encoded, "_blank");
@@ -290,7 +289,6 @@
       var allGames = [];
       results.forEach(function (list) { allGames = allGames.concat(list); });
 
-      // Dedupe by URL
       var seen = new Set();
       games = [];
       for (var i = 0; i < allGames.length; i++) {

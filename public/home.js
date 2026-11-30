@@ -29,7 +29,6 @@
   var currentUrl = "";
   var navHistory = [];
   var navIndex = -1;
-  var pending = null;
   var loadTimer = null;
 
   function renderQuickApps() {
@@ -48,15 +47,11 @@
       img.loading = "lazy";
       img.referrerPolicy = "no-referrer";
       img.src = app.icon;
-      var triedFallback = false;
+      img.style.width = "32px";
+      img.style.height = "32px";
+      img.style.objectFit = "contain";
       img.addEventListener("error", function () {
-        if (!triedFallback) {
-          triedFallback = true;
-          img.src = "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(app.domain) + "&sz=128";
-        } else {
-          img.style.display = "none";
-          iconWrap.textContent = app.name.charAt(0);
-        }
+        img.src = "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(app.domain) + "&sz=128";
       });
 
       var label = document.createElement("span");
@@ -66,7 +61,10 @@
       iconWrap.appendChild(img);
       btn.appendChild(iconWrap);
       btn.appendChild(label);
-      btn.addEventListener("click", function () { navigate(app.url); });
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        navigate(app.url);
+      });
       frag.appendChild(btn);
     });
     quickGrid.innerHTML = "";
@@ -117,7 +115,7 @@
 
     showBrowser();
     urlInput.value = url;
-    startLoading("starting proxy...");
+    startLoading("loading via scramjet proxy...");
 
     try {
       await window.CopeProxy.navigate(frame, url, function (msg) {
@@ -152,67 +150,17 @@
     if (frame.src && frame.src !== "about:blank") {
       stopLoading();
       updateNavButtons();
-      injectAdblockIntoFrame();
+      try {
+        var doc = frame.contentDocument || frame.contentWindow.document;
+        if (doc) {
+          window.CopeProxy.injectAdblockScripts(doc);
+          if (window.CopeProxy.isYoutube(url)) {
+            window.CopeProxy.patchYoutube(doc);
+          }
+        }
+      } catch (e) {}
     }
   });
-
-  function injectAdblockIntoFrame() {
-    try {
-      var doc = frame.contentDocument || frame.contentWindow.document;
-      if (!doc) return;
-
-      var adblockOn = false;
-      try { adblockOn = localStorage.getItem("cope_adblock") === "on"; } catch (e) {}
-      if (!adblockOn) return;
-
-      var css = doc.createElement("style");
-      css.textContent = "\n" +
-        "/* uBlock-style ad hide */\n" +
-        "ytd-ad-slot-renderer, ytd-video-ad-renderer, ytd-bumper-ad-renderer, " +
-        "ytd-instream-ad-renderer, ytd-player-legacy-desktop-watch-ads-renderer, " +
-        "yt-ad-panel-renderer, .video-ads, .ytp-ad-overlay-container, .ytp-ad-text, " +
-        ".ytp-ad-preview-container, #masthead-ad, .ytp-ad-show-results, " +
-        ".ytd-video-ad-renderer { display: none !important; }\n" +
-        "html { overflow: auto !important; }\n" +
-        "body { overflow: auto !important; }\n" +
-        "\n" +
-        "/* YouTube fixes */\n" +
-        "html.ytd-app { background: #000 !important; }\n" +
-        "ytd-watch-flexy { background: #000 !important; }\n" +
-        ".html5-video-container { background: #000 !important; }\n" +
-        "\n";
-      doc.documentElement.appendChild(css);
-
-      var js = doc.createElement("script");
-      js.textContent = "\n" +
-        "(function(){\n" +
-        "  var ADS = ['googlesyndication.com','googleadservices.com','doubleclick.net'," +
-        " 'adsystem.amazon.com','amazon-adsystem.com','adnxs.com','rubiconproject.com'," +
-        " 'openx.net','pubmatic.com','appnexus.com','adtechus.com','atdmt.com'," +
-        " 'yieldoptimizer.com','adroll.com','taboola.com','outbrain.com'," +
-        " 'ads.youtube.com','adsafeprotected.com','moatads.com','integralads.com'," +
-        " 'criteo.com','adsterra.com','popads.net','popcash.net'," +
-        " 'admedo.com','connexity.net','sovrn.com','indexww.com'];\n" +
-        "  var isAd = function(u){ try{ var h=new URL(u).hostname.toLowerCase(); for(var i=0;i<ADS.length;i++){ if(h.indexOf(ADS[i])!==-1) return true; } }catch(e){} return false; };\n" +
-        "  var origFetch = window.fetch;\n" +
-        "  window.fetch = function(u, o){ try{ if(isAd(String(u))) return Promise.reject(new Error('adblocked')); }catch(e){} return origFetch(u, o); };\n" +
-        "  var XHR = window.XMLHttpRequest;\n" +
-        "  var origOpen = XHR.prototype.open;\n" +
-        "  XHR.prototype.open = function(m, u){ try{ if(isAd(String(u))) this.abort(); }catch(e){} return origOpen.apply(this, arguments); };\n" +
-        "  var iframeAds = document.querySelectorAll('iframe');\n" +
-        "  iframeAds.forEach(function(f){ try{ var h=new URL(f.src).hostname.toLowerCase(); for(var i=0;i<ADS.length;i++){ if(h.indexOf(ADS[i])!==-1){ f.style.display='none'; f.remove(); } } }catch(e){} });\n" +
-        "  window.yt = window.yt || {};\n" +
-        "  window.yt.config_ = window.yt.config_ || {};\n" +
-        "  window.yt.config_.ad_sniffing_allowed = false;\n" +
-        "  window.yt.config_.ad_break = false;\n" +
-        "  console.log('[cope] adblock + youtube patched in iframe');\n" +
-        "})();\n";
-      var s = doc.createElement("script");
-      s.textContent = js.textContent;
-      doc.documentElement.appendChild(s);
-      s.remove();
-    } catch (e) {}
-  }
 
   searchForm.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -249,92 +197,4 @@
   };
 
   renderQuickApps();
-
-  // ── first-launch wisp discovery ──────────────────────────────────────
-  var wispLoader = document.getElementById("copeWispLoader");
-  var wispLoaderTitle = document.getElementById("copeWispLoaderTitle");
-  var wispLoaderMsg = document.getElementById("copeWispLoaderMsg");
-  var wispProgressBar = document.getElementById("copeWispProgress").querySelector(".cope-wisp-progress-bar");
-
-  var WISP_SERVERS = [
-    "wss://girlspreples.or/wi/",
-    "wss://boxcasa.net/wi/",
-    "wss://api.scvmath.org/wi/",
-    "wss://kristenblackburnvolleyballcamps.com",
-    "wss://southpadreislandkiteboarding.com",
-    "wss://bananadogstore.com",
-    "wss://aplusmartialarts-templehills.com",
-    "wss://actingoutdoor.com",
-    "wss://restorecounselingcenter.org/socket/",
-    "wss://govern.infocommthailand.com/wisp/",
-  ];
-
-  function testWisp(wisp, timeoutMs) {
-    return new Promise(function (resolve) {
-      var ws;
-      try { ws = new WebSocket(wisp); } catch (e) { resolve(null); return; }
-      var timer = setTimeout(function () { try { ws.close(); } catch (e) {} resolve(null); }, timeoutMs);
-      ws.onopen = function () {
-        clearTimeout(timer);
-        try { ws.close(); } catch (e) {}
-        resolve(wisp);
-      };
-      ws.onerror = function () {
-        clearTimeout(timer);
-        resolve(null);
-      };
-    });
-  }
-
-  async function discoverWisp() {
-    var saved = localStorage.getItem("cope_working_wisp");
-    if (saved) {
-      try { localStorage.setItem("cope_wisp_server", saved); } catch (e) {}
-      wispLoader.classList.add("hidden");
-      return;
-    }
-
-    wispLoader.classList.remove("hidden");
-    var localWisp = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
-    var candidates = [localWisp].concat(WISP_SERVERS);
-    var results = await Promise.all(candidates.map(function (w) { return testWisp(w, 3500); }));
-    var working = results.find(Boolean);
-
-    if (working) {
-      try {
-        localStorage.setItem("cope_working_wisp", working);
-        localStorage.setItem("cope_wisp_server", working);
-      } catch (e) {}
-      wispLoaderTitle.textContent = "proxy ready";
-      wispLoaderMsg.textContent = "connected to " + working;
-      wispProgressBar.style.width = "100%";
-    } else {
-      wispLoaderTitle.textContent = "no proxy found";
-      wispLoaderMsg.textContent = "will retry on next load";
-      wispProgressBar.style.width = "100%";
-    }
-
-    setTimeout(function () {
-      wispLoader.classList.add("hidden");
-    }, 800);
-  }
-
-  discoverWisp().then(function () {
-    var deepLink = null;
-    try {
-      var params = new URLSearchParams(location.search);
-      var raw = params.get("url");
-      if (raw && /^https?:\/\//i.test(raw.trim())) deepLink = raw.trim();
-    } catch (e) {}
-
-    if (deepLink) {
-      try { history.replaceState({}, "", "/" + (location.search.indexOf("cloaked") !== -1 ? "?cloaked=1" : "")); } catch (e) {}
-      navigate(deepLink);
-    }
-
-    var settingsParam = new URLSearchParams(location.search).get("settings");
-    if (settingsParam !== null) {
-      if (window.CopeSettings) window.CopeSettings.open(settingsParam || "appearance");
-    }
-  });
 })();

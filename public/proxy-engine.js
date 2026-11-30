@@ -118,7 +118,6 @@ function withTimeout(promise, ms, label) {
   ]);
 }
 
-// ── wisp discovery (parallel, cached) ───────────────────────────────
 function testWisp(wisp, ms) {
   return new Promise(function (resolve) {
     var ws;
@@ -180,7 +179,6 @@ async function configureTransport(wisp) {
   await withTimeout(conn.setTransport(transportPath, [{ wisp: wisp }]), 3000, "transport setup");
 }
 
-// ── scramjet init (cached promise, fastest boot) ────────────────────
 async function ensureEngine(onStatus) {
   var status = onStatus || function () {};
   var engine = "scramjet";
@@ -235,25 +233,22 @@ function resolveUrl(input) {
   return getSearchUrl(trimmed);
 }
 
-// ── ad block injection ──────────────────────────────────────────────
 function adblockCss() {
   return "\n" +
-    "/* uBlock-style ad hide */\n" +
     "ytd-ad-slot-renderer, ytd-video-ad-renderer, ytd-bumper-ad-renderer, " +
     "ytd-instream-ad-renderer, ytd-player-legacy-desktop-watch-ads-renderer, " +
     "yt-ad-panel-renderer, .video-ads, .ytp-ad-overlay-container, .ytp-ad-text, " +
     ".ytp-ad-preview-container, #masthead-ad, .ytp-ad-show-results, " +
-    ".ytd-video-ad-renderer { display: none !important; }\n" +
-    "\n";
+    ".ytd-video-ad-renderer { display: none !important; }\n";
 }
 
-function injectAdblockScripts() {
+function injectAdblockScripts(doc) {
   var adblockOn = getAdblock() === "on";
   if (!adblockOn) return;
 
-  var css = document.createElement("style");
+  var css = doc.createElement("style");
   css.textContent = adblockCss();
-  document.documentElement.appendChild(css);
+  doc.documentElement.appendChild(css);
 
   var blocker = document.createElement("script");
   blocker.textContent = "\n" +
@@ -265,23 +260,17 @@ function injectAdblockScripts() {
     "  var XHR = window.XMLHttpRequest;\n" +
     "  var origOpen = XHR.prototype.open;\n" +
     "  XHR.prototype.open = function(m, u){ try{ if(isAd(String(u))) this.abort(); }catch(e){} return origOpen.apply(this, arguments); };\n" +
-    "  var iframeAds = document.querySelectorAll('iframe');\n" +
-    "  iframeAds.forEach(function(f){ try{ var h=new URL(f.src).hostname.toLowerCase(); for(var i=0;i<ADS.length;i++){ if(h.indexOf(ADS[i])!==-1){ f.style.display='none'; f.remove(); } } }catch(e){} });\n" +
     "  console.log('[cope] adblock active');\n" +
     "})();\n";
-  var s = document.createElement("script");
+  var s = doc.createElement("script");
   s.textContent = blocker.textContent;
-  document.documentElement.appendChild(s);
+  doc.documentElement.appendChild(s);
   s.remove();
 }
 
-// ── youtube specific ────────────────────────────────────────────────
-function patchYoutube() {
-  if (!isYoutube(location.href)) return;
-
-  var ytCss = document.createElement("style");
+function patchYoutube(doc) {
+  var ytCss = doc.createElement("style");
   ytCss.textContent = "\n" +
-    "/* YouTube fixes */\n" +
     "html.ytd-app { background: #000 !important; }\n" +
     "ytd-watch-flexy { background: #000 !important; }\n" +
     ".html5-video-container { background: #000 !important; }\n" +
@@ -290,9 +279,9 @@ function patchYoutube() {
     ".ytd-video-ad-renderer, ytd-ad-slot-renderer, ytd-bumper-ad-renderer, " +
     ".ytp-ad-overlay-for-content, .ytp-ad-panel-renderer { display:none !important; }\n" +
     "\n";
-  document.documentElement.appendChild(ytCss);
+  doc.documentElement.appendChild(ytCss);
 
-  var ytJs = document.createElement("script");
+  var ytJs = doc.createElement("script");
   ytJs.textContent = "\n" +
     "(function(){\n" +
     "  var origFetch = window.fetch;\n" +
@@ -310,9 +299,9 @@ function patchYoutube() {
     "  window.yt.config_.ad_break = false;\n" +
     "  console.log('[cope] youtube patched');\n" +
     "})();\n";
-  var s = document.createElement("script");
+  var s = doc.createElement("script");
   s.textContent = ytJs.textContent;
-  document.documentElement.appendChild(s);
+  doc.documentElement.appendChild(s);
   s.remove();
 }
 
@@ -320,7 +309,6 @@ function singlefileUrl() {
   return "https://cdn.jsdelivr.net/gh/lurexh/cope@latest/singlefile.svg";
 }
 
-// Auto-updating jsdelivr links for every file in the repo (gh @latest branch).
 function singlefileRepoLinks() {
   var repo = "lurexh/cope";
   var files = [
@@ -371,8 +359,6 @@ window.CopeProxy = {
   getAdblock: getAdblock,
   setAdblock: setAdblock,
   isAdDomain: isAdDomain,
-  isYoutubeAdUrl: isYoutubeAdUrl,
-  isYoutube: isYoutube,
   injectAdblockScripts: injectAdblockScripts,
   patchYoutube: patchYoutube,
   WISP_SERVERS: WISP_SERVERS,
