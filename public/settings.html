@@ -1,1 +1,28 @@
-fatal: path 'public/settings.html' exists on disk, but not in 'f7524aa'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>settings — cope</title>
+<script src="/theme.js"></script>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sour+Gummy:wght@300..900&family=Nunito:wght@400;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/style.css" />
+<link rel="stylesheet" href="/cope.css" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#050806" />
+</head>
+<body>
+<script src="/settings-modal.js"></script>
+<script>
+window.addEventListener('DOMContentLoaded', function() {
+  var settingsParam = new URLSearchParams(location.search).get('settings');
+  if (settingsParam !== null && window.CopeSettings) {
+    window.CopeSettings.open(settingsParam || 'appearance');
+  }
+});
+</script>
+</body>
+</html>
