@@ -17,6 +17,11 @@
   var loadingMsg = document.getElementById("copeLoadingMsg");
   var loadingBar = document.getElementById("copeLoadingBar");
 
+  var wispLoader = document.getElementById("copeWispLoader");
+  var wispLoaderTitle = document.getElementById("copeWispLoaderTitle");
+  var wispLoaderMsg = document.getElementById("copeWispLoaderMsg");
+  var wispProgressBar = document.getElementById("copeWispProgress").querySelector(".cope-wisp-progress-bar");
+
   var APPS = [
     { name: "YouTube", domain: "youtube.com", icon: "https://www.youtube.com/favicon.ico", url: "https://www.youtube.com" },
     { name: "GitHub", domain: "github.com", icon: "https://github.com/favicon.ico", url: "https://github.com" },
@@ -196,5 +201,67 @@
     home: showHome,
   };
 
-  renderQuickApps();
+  // ── wisp discovery (always tests all wisps in parallel on first load) ──
+  var WISP_SERVERS = [
+    "wss://girlspreples.or/wi/",
+    "wss://boxcasa.net/wi/",
+    "wss://api.scvmath.org/wi/",
+    "wss://kristenblackburnvolleyballcamps.com",
+    "wss://southpadreislandkiteboarding.com",
+    "wss://bananadogstore.com",
+    "wss://aplusmartialarts-templehills.com",
+    "wss://actingoutdoor.com",
+    "wss://restorecounselingcenter.org/socket/",
+    "wss://govern.infocommthailand.com/wisp/",
+  ];
+
+  function testWisp(wisp, ms) {
+    return new Promise(function (resolve) {
+      var ws;
+      try { ws = new WebSocket(wisp); } catch (e) { resolve(null); return; }
+      var timer = setTimeout(function () { try { ws.close(); } catch (e) {} resolve(null); }, ms);
+      ws.onopen = function () {
+        clearTimeout(timer);
+        try { ws.close(); } catch (e) {}
+        resolve(wisp);
+      };
+      ws.onerror = function () { clearTimeout(timer); resolve(null); };
+    });
+  }
+
+  async function discoverWisp() {
+    wispLoader.classList.remove("hidden");
+
+    var custom = localStorage.getItem(WISP_KEY);
+    if (custom) {
+      wispLoader.classList.add("hidden");
+      return custom;
+    }
+
+    var localWisp = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
+    var candidates = [localWisp].concat(WISP_SERVERS);
+
+    var results = await Promise.all(candidates.map(function (w) { return testWisp(w, 1000); }));
+    var working = results.find(Boolean);
+
+    if (working) {
+      try { localStorage.setItem(WISP_KEY, working); } catch (e) {}
+      wispLoaderTitle.textContent = "proxy ready";
+      wispLoaderMsg.textContent = "connected to " + working;
+      wispProgressBar.style.width = "100%";
+    } else {
+      wispLoaderTitle.textContent = "no proxy found";
+      wispLoaderMsg.textContent = "try again later";
+      wispProgressBar.style.width = "100%";
+    }
+
+    setTimeout(function () {
+      wispLoader.classList.add("hidden");
+    }, 600);
+
+    return working || null;
+  }
+
+  discoverWisp();
+
 })();
