@@ -291,6 +291,35 @@
     autoRow.appendChild(autoSwitch);
     cloakPanel.appendChild(autoRow);
 
+    var cloakModePanel = panel("URL Cloaker", "Choose how the cloaked tab is created. Both open the site in a cloaked tab.");
+    var modeRow = el("div", "cope-choice-row");
+    [
+      { id: "about:blank", label: "About;blank Cloaker", hint: "opens a blank tab with the site embedded" },
+      { id: "blob", label: "Blob URL Cloaker", hint: "opens a blob: page with the site embedded" },
+    ].forEach(function (mode) {
+      var btn = el("button", "cope-choice");
+      btn.type = "button";
+      btn.dataset.cloak = mode.id;
+      btn.classList.toggle("active", read(CLOAK_MODE_KEY, "about:blank") === mode.id);
+      btn.innerHTML = "<strong>" + esc(mode.label) + "</strong><span>" + esc(mode.hint) + "</span>";
+      btn.addEventListener("click", function () {
+        write(CLOAK_MODE_KEY, mode.id);
+        modeRow.querySelectorAll(".cope-choice").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.cloak === mode.id);
+        });
+      });
+      modeRow.appendChild(btn);
+    });
+    cloakModePanel.appendChild(modeRow);
+
+    var applyBtn = el("button", "cope-primary-btn", "Manual Cloak");
+    applyBtn.type = "button";
+    applyBtn.addEventListener("click", function () {
+      var mode = read(CLOAK_MODE_KEY, "about:blank") === "blob" ? "blob" : "about:blank";
+      openCloaked(mode, { redirect: true });
+    });
+    cloakModePanel.appendChild(applyBtn);
+
     var adBlockPanel = panel("Ad Blocker", "Blocks ads and trackers on proxied pages. Includes YouTube ad skipping.");
     var adRow = el("div", "cope-toggle-row");
     var adText = el("div", "cope-toggle-copy",

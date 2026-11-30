@@ -26,11 +26,13 @@
     render();
   }
 
+  var CDN = "https://cdn.jsdelivr.net/gh/gmshelf/";
+
   var CATALOGS = {
     seraph: {
       name: "Seraph",
-      json: "https://cdn.jsdelivr.net/gh/gmshelf/seraph@main/seraph.json",
-      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/seraph@main",
+      json: CDN + "seraph@main/seraph.json",
+      gameBase: CDN + "seraph@main",
       icon: "sports_esports",
       parse: function (data) {
         var list = data || [];
@@ -47,9 +49,9 @@
     },
     truffled: {
       name: "Truffled",
-      json: "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main/truffled.json",
-      coverBase: "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main/covers/",
-      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main",
+      json: CDN + "truffled@main/truffled.json",
+      coverBase: CDN + "truffled@main/covers/",
+      gameBase: CDN + "truffled@main",
       icon: "videogame_asset",
       parse: function (data) {
         var list = data.games || data || [];
@@ -60,16 +62,16 @@
             name: g.name || "Untitled",
             url: url.startsWith("/") ? this.gameBase + url : url,
             source: "truffled",
-            cover: img ? (img.startsWith("/") ? "https://cdn.jsdelivr.net/gh/gmshelf/truffled@main" + img : img) : ""
+            cover: img ? (img.startsWith("/") ? CDN + "truffled@main" + img : img) : ""
           };
         }, this);
       }
     },
     ugs: {
       name: "UGS",
-      json: "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main/ugs.json",
-      coverBase: "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main/",
-      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main",
+      json: CDN + "ugs@main/ugs.json",
+      coverBase: CDN + "ugs@main/",
+      gameBase: CDN + "ugs@main",
       icon: "extension",
       parse: function (data) {
         var list = data || [];
@@ -80,16 +82,16 @@
             name: g.name || "Untitled",
             url: url.startsWith("/") ? this.gameBase + url : url,
             source: "ugs",
-            cover: img ? (img.startsWith("/") ? "https://cdn.jsdelivr.net/gh/gmshelf/ugs@main" + img : img) : ""
+            cover: img ? (img.startsWith("/") ? CDN + "ugs@main" + img : img) : ""
           };
         }, this);
       }
     },
     ckv: {
       name: "CKV",
-      json: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main/ckv.json",
-      coverBase: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main/covers/",
-      gameBase: "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main",
+      json: CDN + "ckv@main/ckv.json",
+      coverBase: CDN + "ckv@main/covers/",
+      gameBase: CDN + "ckv@main",
       icon: "casino",
       parse: function (data) {
         var list = data.games || data || [];
@@ -100,7 +102,7 @@
             name: g.name || "Untitled",
             url: url.startsWith("/") ? this.gameBase + url : url,
             source: "ckv",
-            cover: img ? (img.startsWith("/") ? "https://cdn.jsdelivr.net/gh/gmshelf/ckv@main" + img : img) : ""
+            cover: img ? (img.startsWith("/") ? CDN + "ckv@main" + img : img) : ""
           };
         }, this);
       }
@@ -133,16 +135,22 @@
       img.style.objectFit = "cover";
       img.style.display = "block";
       img.onerror = function () {
-        cover.style.backgroundImage = "none";
+        cover.innerHTML = "";
         cover.textContent = game.name.charAt(0).toUpperCase();
         cover.style.color = "#ffffff";
-        cover.style.backgroundColor = varSafe("--accent-soft", "#1f4a2c");
+        cover.style.backgroundColor = "var(--accent-soft)";
+        cover.style.display = "flex";
+        cover.style.alignItems = "center";
+        cover.style.justifyContent = "center";
+        cover.style.fontWeight = "800";
+        cover.style.fontSize = "20px";
+        cover.style.fontFamily = "var(--font-display)";
       };
       cover.appendChild(img);
     } else {
       cover.textContent = game.name.charAt(0).toUpperCase();
       cover.style.color = "#ffffff";
-      cover.style.backgroundColor = varSafe("--accent-soft", "#1f4a2c");
+      cover.style.backgroundColor = "var(--accent-soft)";
       cover.style.display = "flex";
       cover.style.alignItems = "center";
       cover.style.justifyContent = "center";
@@ -282,7 +290,7 @@
       var allGames = [];
       results.forEach(function (list) { allGames = allGames.concat(list); });
 
-      // Dedupe by URL (case-insensitive, trimmed)
+      // Dedupe by URL
       var seen = new Set();
       games = [];
       for (var i = 0; i < allGames.length; i++) {
@@ -297,7 +305,6 @@
     }).catch(function (err) {
       gridEl.innerHTML = '<div class="loading-state" style="grid-column:1/-1;text-align:center;padding:40px 0;">' +
         '<p style="color:var(--text-muted);">Failed to load game catalogs.</p>' +
-        '<p style="color:var(--text-muted);font-size:13px;">' + (err.message || err) + '</p>' +
         '</div>';
       emptyEl.hidden = true;
     });
