@@ -32,7 +32,6 @@ var WISP_SERVERS = [
   "wss://govern.infocommthailand.com/wisp/",
 ];
 
-// ── ad block lists ──────────────────────────────────────────────────
 var AD_DOMAINS = [
   "googlesyndication.com", "googleadservices.com", "doubleclick.net",
   "adsystem.amazon.com", "amazon-adsystem.com", "adnxs.com", "rubiconproject.com",
@@ -44,16 +43,7 @@ var AD_DOMAINS = [
   "admedo.com", "connexity.net", "sovrn.com", "indexww.com",
 ];
 
-var YOUTUBE_AD_PATTERNS = [
-  "googlevideo.com/videoplayback", "youtube.com/api/stats",
-  "youtube.com/ad", "youtube.com/ads", "youtube.com/api/ad",
-  "doubleclick.net", "googlesyndication.com",
-];
-
-function getEngine() {
-  // Scramjet only - UV is removed
-  return "scramjet";
-}
+function getEngine() { return "scramjet"; }
 
 function getTransport() {
   var transport = "";
@@ -103,21 +93,6 @@ function isAdDomain(host) {
   return false;
 }
 
-function isYoutubeAdUrl(url) {
-  var u = url.toLowerCase();
-  for (var i = 0; i < YOUTUBE_AD_PATTERNS.length; i++) {
-    if (u.indexOf(YOUTUBE_AD_PATTERNS[i]) !== -1) return true;
-  }
-  return false;
-}
-
-function isYoutube(url) {
-  try {
-    var h = new URL(url).hostname.toLowerCase();
-    return h.indexOf("youtube.com") !== -1 || h.indexOf("youtu.be") !== -1 || h.indexOf("googlevideo.com") !== -1;
-  } catch (e) { return false; }
-}
-
 function loadScript(src) {
   if (loadedScripts[src]) return loadedScripts[src];
   loadedScripts[src] = new Promise(function (resolve, reject) {
@@ -159,16 +134,16 @@ function testWisp(wisp, ms) {
 }
 
 async function getFastestWisp() {
-  var saved = getWorkingWisp();
+  var saved = localStorage.getItem(WORKING_WISP_KEY);
   if (saved) return saved;
 
-  var custom = getCustomWisp();
+  var custom = localStorage.getItem(WISP_KEY);
   if (custom) return custom;
 
   var localWisp = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
   var candidates = [localWisp].concat(WISP_SERVERS);
 
-  var results = await Promise.all(candidates.map(function (w) { return testWisp(w, 1500); }));
+  var results = await Promise.all(candidates.map(function (w) { return testWisp(w, 1000); }));
   var working = results.find(Boolean);
 
   if (working) saveWorkingWisp(working);
@@ -181,7 +156,7 @@ async function waitForActivation(reg) {
   var sw = reg.installing || reg.waiting;
   if (!sw) return;
   await new Promise(function (resolve) {
-    var t = setTimeout(resolve, 1500);
+    var t = setTimeout(resolve, 1000);
     sw.addEventListener("statechange", function handler() {
       if (this.state === "activated") {
         this.removeEventListener("statechange", handler);
@@ -193,8 +168,8 @@ async function waitForActivation(reg) {
 }
 
 async function registerWorker(path, scope) {
-  var reg = await withTimeout(navigator.serviceWorker.register(path, { scope: scope }), 4000, "sw register");
-  await withTimeout(waitForActivation(reg), 2000, "sw activate");
+  var reg = await withTimeout(navigator.serviceWorker.register(path, { scope: scope }), 3000, "sw register");
+  await withTimeout(waitForActivation(reg), 1000, "sw activate");
   return reg;
 }
 
@@ -202,10 +177,10 @@ async function configureTransport(wisp) {
   var BareMux = await import("/bare-mux/index.mjs");
   var conn = new BareMux.BareMuxConnection("/bare-mux/worker.js");
   var transportPath = getTransport() === "openssl" ? "/libcurl/index.mjs" : "/epoxy/index.mjs";
-  await withTimeout(conn.setTransport(transportPath, [{ wisp: wisp }]), 4000, "transport setup");
+  await withTimeout(conn.setTransport(transportPath, [{ wisp: wisp }]), 3000, "transport setup");
 }
 
-// ── scramjet init (cached promise, fast boot) ───────────────────────
+// ── scramjet init (cached promise, fastest boot) ────────────────────
 async function ensureEngine(onStatus) {
   var status = onStatus || function () {};
   var engine = "scramjet";
@@ -231,7 +206,7 @@ async function ensureEngine(onStatus) {
             sync: "/scramjet/scramjet.sync.js",
           },
         });
-        await withTimeout(scramjetController.init(), 5000, "scramjet init");
+        await withTimeout(scramjetController.init(), 3000, "scramjet init");
       })();
     }
     await scramjetInitPromise;
@@ -269,8 +244,6 @@ function adblockCss() {
     "yt-ad-panel-renderer, .video-ads, .ytp-ad-overlay-container, .ytp-ad-text, " +
     ".ytp-ad-preview-container, #masthead-ad, .ytp-ad-show-results, " +
     ".ytd-video-ad-renderer { display: none !important; }\n" +
-    "html { overflow: auto !important; }\n" +
-    "body { overflow: auto !important; }\n" +
     "\n";
 }
 
