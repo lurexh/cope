@@ -15,6 +15,7 @@ var SEARCH_ENGINES = {
 
 var loadedScripts = {};
 var scramjetController = null;
+var scramjetInitPromise = null;
 var activeKey = "";
 
 var WISP_SERVERS = [
@@ -93,7 +94,7 @@ function withTimeout(promise, ms, label) {
   ]);
 }
 
-// Test many wisps in parallel, return the first that opens. 2s timeout each.
+// Test many wisps in parallel, return first that opens. 1.5s timeout each.
 function testWisp(wisp, ms) {
   return new Promise(function (resolve) {
     var ws;
@@ -118,7 +119,7 @@ async function getFastestWisp() {
   var localWisp = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
   var candidates = [localWisp].concat(WISP_SERVERS);
 
-  var results = await Promise.all(candidates.map(function (w) { return testWisp(w, 2000); }));
+  var results = await Promise.all(candidates.map(function (w) { return testWisp(w, 1500); }));
   var working = results.find(Boolean);
 
   if (working) saveWorkingWisp(working);
@@ -131,7 +132,7 @@ async function waitForActivation(reg) {
   var sw = reg.installing || reg.waiting;
   if (!sw) return;
   await new Promise(function (resolve) {
-    var t = setTimeout(resolve, 2000);
+    var t = setTimeout(resolve, 1500);
     sw.addEventListener("statechange", function handler() {
       if (this.state === "activated") {
         this.removeEventListener("statechange", handler);
@@ -143,8 +144,8 @@ async function waitForActivation(reg) {
 }
 
 async function registerWorker(path, scope) {
-  var reg = await withTimeout(navigator.serviceWorker.register(path, { scope: scope }), 5000, "sw register");
-  await withTimeout(waitForActivation(reg), 3000, "sw activate");
+  var reg = await withTimeout(navigator.serviceWorker.register(path, { scope: scope }), 4000, "sw register");
+  await withTimeout(waitForActivation(reg), 2000, "sw activate");
   return reg;
 }
 
@@ -152,7 +153,7 @@ async function configureTransport(wisp) {
   var BareMux = await import("/bare-mux/index.mjs");
   var conn = new BareMux.BareMuxConnection("/bare-mux/worker.js");
   var transportPath = getTransport() === "openssl" ? "/libcurl/index.mjs" : "/epoxy/index.mjs";
-  await withTimeout(conn.setTransport(transportPath, [{ wisp: wisp }]), 5000, "transport setup");
+  await withTimeout(conn.setTransport(transportPath, [{ wisp: wisp }]), 4000, "transport setup");
 }
 
 async function ensureEngine(onStatus) {
@@ -168,7 +169,7 @@ async function ensureEngine(onStatus) {
   }
 
   if (engine === "uv") {
-    status("loading ultraviolet...");
+    status("loading uv...");
     try {
       await Promise.all([loadScript("/uv/uv.bundle.js"), loadScript("/uv/uv.config.js")]);
     } catch (e) {
@@ -177,7 +178,7 @@ async function ensureEngine(onStatus) {
       engine = "scramjet";
     }
     if (engine === "uv") {
-      status("registering uv worker...");
+      status("uv worker...");
       await registerWorker("/uv/sw.js", "/uv/");
       status("transport...");
       await configureTransport(wisp);
@@ -185,28 +186,32 @@ async function ensureEngine(onStatus) {
   }
 
   if (engine === "scramjet") {
-    status("loading scramjet...");
+    status("scramjet...");
     var Scramjet = await import("/scramjet/scramjet.bundle.js");
     if (!scramjetController) {
-      scramjetController = new Scramjet.ScramjetController({
-        prefix: "/scramjet/",
-        files: {
-          wasm: "/scramjet/scramjet.wasm.wasm",
-          all: "/scramjet/scramjet.all.js",
-          sync: "/scramjet/scramjet.sync.js",
-        },
-      });
-      status("starting scramjet...");
-      await withTimeout(scramjetController.init(), 5000, "scramjet init");
+      if (!scramjetInitPromise) {
+        scramjetInitPromise = (async function () {
+          scramjetController = new Scramjet.ScramjetController({
+            prefix: "/scramjet/",
+            files: {
+              wasm: "/scramjet/scramjet.wasm.wasm",
+              all: "/scramjet/scramjet.all.js",
+              sync: "/scramjet/scramjet.sync.js",
+            },
+          });
+          await withTimeout(scramjetController.init(), 5000, "scramjet init");
+        })();
+      }
+      await scramjetInitPromise;
     }
-    status("registering worker...");
+    status("worker...");
     await registerWorker("/sw.js", "/scramjet/");
     status("transport...");
     await configureTransport(wisp);
   }
 
   activeKey = key;
-  status("opening page...");
+  status("opening...");
   return { engine: engine, encode: encoderFor(engine) };
 }
 
