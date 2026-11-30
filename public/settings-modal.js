@@ -320,25 +320,14 @@
 
   // ── proxy ───────────────────────────────────────────────────────────────
   function renderProxy() {
-    var enginePanel = panel("Proxy Engine", "Both engines are fully wired. Default is Scramjet.");
+    var enginePanel = panel("Proxy Engine", "Scramjet service-worker proxy.");
     var engineRow = el("div", "cope-choice-row");
-    [
-      { id: "scramjet", label: "Scramjet", hint: "fast, modern service-worker proxy" },
-      { id: "uv", label: "Ultraviolet", hint: "classic, reliable service-worker proxy" },
-    ].forEach(function (engine) {
-      var btn = el("button", "cope-choice");
-      btn.type = "button";
-      btn.dataset.engine = engine.id;
-      btn.classList.toggle("active", read(ENGINE_KEY, "scramjet") === engine.id);
-      btn.innerHTML = "<strong>" + esc(engine.label) + "</strong><span>" + esc(engine.hint) + "</span>";
-      btn.addEventListener("click", function () {
-        write(ENGINE_KEY, engine.id);
-        engineRow.querySelectorAll(".cope-choice").forEach(function (b) {
-          b.classList.toggle("active", b.dataset.engine === engine.id);
-        });
-      });
-      engineRow.appendChild(btn);
-    });
+    var btn = el("button", "cope-choice");
+    btn.type = "button";
+    btn.dataset.engine = "scramjet";
+    btn.classList.toggle("active", true);
+    btn.innerHTML = "<strong>Scramjet</strong><span>fast, modern service-worker proxy</span>";
+    engineRow.appendChild(btn);
     enginePanel.appendChild(engineRow);
 
     var searchPanel = panel("Search Engine", "Used when you type a query in the address bar.");

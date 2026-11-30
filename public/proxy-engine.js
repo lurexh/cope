@@ -17,8 +17,6 @@ var SEARCH_ENGINES = {
 var loadedScripts = {};
 var scramjetController = null;
 var scramjetInitPromise = null;
-var uvController = null;
-var uvInitPromise = null;
 var activeKey = "";
 
 var WISP_SERVERS = [
@@ -53,9 +51,8 @@ var YOUTUBE_AD_PATTERNS = [
 ];
 
 function getEngine() {
-  var engine = "";
-  try { engine = localStorage.getItem(ENGINE_KEY) || ""; } catch (e) {}
-  return engine === "uv" ? "uv" : "scramjet";
+  // Scramjet only - UV is removed
+  return "scramjet";
 }
 
 function getTransport() {
@@ -208,18 +205,10 @@ async function configureTransport(wisp) {
   await withTimeout(conn.setTransport(transportPath, [{ wisp: wisp }]), 4000, "transport setup");
 }
 
-// ── engine init (cached promises for speed) ─────────────────────────
-async function ensureEngine(onStatus, targetUrl) {
+// ── scramjet init (cached promise, fast boot) ───────────────────────
+async function ensureEngine(onStatus) {
   var status = onStatus || function () {};
-  var engine = getEngine();
-  
-  // YouTube requires UV - Scramjet can't handle YouTube video streaming
-  if (targetUrl && isYoutube(targetUrl) && engine !== "uv") {
-    engine = "uv";
-    localStorage.setItem(ENGINE_KEY, "uv");
-    status("youtube → uv...");
-  }
-  
+  var engine = "scramjet";
   var transport = getTransport();
   status("connecting...");
   var wisp = await getFastestWisp();
@@ -229,53 +218,28 @@ async function ensureEngine(onStatus, targetUrl) {
     return { engine: engine, encode: encoderFor(engine) };
   }
 
-  if (engine === "uv") {
-    status("loading uv...");
-    if (!uvInitPromise) {
-      uvInitPromise = (async function () {
-        await loadScript("/uv/uv.bundle.js");
-        await loadScript("/uv/uv.config.js");
-        // Wait for __uv$config to be available
-        for (var i = 0; i < 50; i++) {
-          if (typeof self.__uv$config !== "undefined") break;
-          await delay(100);
-        }
-        if (typeof self.__uv$config === "undefined") {
-          throw new Error("UV config never loaded");
-        }
+  status("loading scramjet...");
+  var Scramjet = await import("/scramjet/scramjet.bundle.js");
+  if (!scramjetController) {
+    if (!scramjetInitPromise) {
+      scramjetInitPromise = (async function () {
+        scramjetController = new Scramjet.ScramjetController({
+          prefix: "/scramjet/",
+          files: {
+            wasm: "/scramjet/scramjet.wasm.wasm",
+            all: "/scramjet/scramjet.all.js",
+            sync: "/scramjet/scramjet.sync.js",
+          },
+        });
+        await withTimeout(scramjetController.init(), 5000, "scramjet init");
       })();
     }
-    await uvInitPromise;
-    status("uv worker...");
-    await registerWorker("/uv/sw.js", "/uv/");
-    status("transport...");
-    await configureTransport(wisp);
+    await scramjetInitPromise;
   }
-
-  if (engine === "scramjet") {
-    status("scramjet...");
-    var Scramjet = await import("/scramjet/scramjet.bundle.js");
-    if (!scramjetController) {
-      if (!scramjetInitPromise) {
-        scramjetInitPromise = (async function () {
-          scramjetController = new Scramjet.ScramjetController({
-            prefix: "/scramjet/",
-            files: {
-              wasm: "/scramjet/scramjet.wasm.wasm",
-              all: "/scramjet/scramjet.all.js",
-              sync: "/scramjet/scramjet.sync.js",
-            },
-          });
-          await withTimeout(scramjetController.init(), 5000, "scramjet init");
-        })();
-      }
-      await scramjetInitPromise;
-    }
-    status("worker...");
-    await registerWorker("/sw.js", "/scramjet/");
-    status("transport...");
-    await configureTransport(wisp);
-  }
+  status("worker...");
+  await registerWorker("/sw.js", "/scramjet/");
+  status("transport...");
+  await configureTransport(wisp);
 
   activeKey = key;
   status("opening...");
@@ -283,15 +247,6 @@ async function ensureEngine(onStatus, targetUrl) {
 }
 
 function encoderFor(engine) {
-  if (engine === "uv") {
-    return function (url) {
-      // Ensure UV config is loaded before encoding
-      if (typeof self.__uv$config === "undefined") {
-        throw new Error("UV config not loaded");
-      }
-      return self.__uv$config.prefix + self.__uv$config.encodeUrl(url);
-    };
-  }
   return function (url) {
     return scramjetController.encodeUrl(url);
   };
@@ -419,8 +374,8 @@ function singlefileRepoLinks() {
 }
 
 async function navigate(frame, url, onStatus) {
-  if (onStatus) onStatus("starting " + getEngine() + " (" + getTransport() + ")");
-  var engineResult = await ensureEngine(onStatus, url);
+  if (onStatus) onStatus("starting scramjet (" + getTransport() + ")");
+  var engineResult = await ensureEngine(onStatus);
   var encoded = engineResult.encode(url);
   if (onStatus) onStatus("loading " + url);
   frame.src = encoded;
