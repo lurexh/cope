@@ -133,9 +133,7 @@ function testWisp(wisp, ms) {
 }
 
 async function getFastestWisp() {
-  var saved = localStorage.getItem(WORKING_WISP_KEY);
-  if (saved) return saved;
-
+  // Always test all wisps in parallel — speeds change constantly, don't cache
   var custom = localStorage.getItem(WISP_KEY);
   if (custom) return custom;
 
@@ -145,7 +143,6 @@ async function getFastestWisp() {
   var results = await Promise.all(candidates.map(function (w) { return testWisp(w, 1000); }));
   var working = results.find(Boolean);
 
-  if (working) saveWorkingWisp(working);
   return working || candidates[candidates.length - 1];
 }
 
