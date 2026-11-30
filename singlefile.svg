@@ -1,13 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="100%" height="100%" preserveAspectRatio="none" style="display:block;width:100%;height:100%;overflow:hidden;">
   <defs>
     <style>
+      svg, root { width: 100%; height: 100%; }
       .bg { fill: #050806; }
       .text { fill: #3ddc7a; font-family: monospace; font-size: 16px; }
       .title { fill: #ffb7c9; font-family: "Sour Gummy", monospace; font-size: 32px; font-weight: 800; }
       .sub { fill: #d9cdee; font-size: 14px; }
     </style>
   </defs>
-  <rect class="bg" width="600" height="300" />
+  <rect class="bg" width="100%" height="100%" />
   <text x="300" y="100" class="title" text-anchor="middle">COPE SingleFile</text>
   <text x="300" y="140" class="sub" text-anchor="middle">cdn.jsdelivr.net/gh/lurexh/cope@latest/singlefile.svg</text>
   <text x="300" y="170" class="text" text-anchor="middle">auto-updating proxy engine &#8226; wisp discovery</text>
