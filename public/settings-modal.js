@@ -412,7 +412,66 @@
   // ── data ────────────────────────────────────────────────────────────────
   function renderData() {
     var dataPanel = panel("Data");
-    dataPanel.appendChild(el("p", "cope-data-msg", "Adding soon."));
+
+    // Export
+    var exportPanel = panel("Export Data", "Export all settings, cookies, and localStorage to a JSON file.");
+    var exportBtn = el("button", "cope-primary-btn");
+    exportBtn.type = "button";
+    exportBtn.innerHTML = '<span class="material-symbols-rounded">download</span>Export All Data';
+    exportBtn.addEventListener("click", function () {
+      var data = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (key.indexOf("cope_") === 0 || key.indexOf("cope_") === 0) {
+          data[key] = localStorage.getItem(key);
+        }
+      }
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "cope-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+    exportPanel.appendChild(exportBtn);
+
+    // Import
+    var importPanel = panel("Import Data", "Import settings from a previous export JSON file.");
+    var importInput = el("input");
+    importInput.type = "file";
+    importInput.accept = ".json";
+    importInput.style.display = "none";
+    var importBtn = el("button", "cope-primary-btn");
+    importBtn.type = "button";
+    importBtn.innerHTML = '<span class="material-symbols-rounded">upload</span>Import Data';
+    importBtn.addEventListener("click", function () { importInput.click(); });
+    importInput.addEventListener("change", function (e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          var data = JSON.parse(e.target.result);
+          var count = 0;
+          for (var key in data) {
+            localStorage.setItem(key, data[key]);
+            count++;
+          }
+          alert("Imported " + count + " settings. Refresh the page to apply.");
+        } catch (err) {
+          alert("Invalid JSON file: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    });
+    importPanel.appendChild(importInput);
+    importPanel.appendChild(btn);
+
+    bodyEl.appendChild(exportPanel);
+    bodyEl.appendChild(importPanel);
     bodyEl.appendChild(dataPanel);
   }
 
