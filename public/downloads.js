@@ -32,21 +32,23 @@
       el.querySelector(".game-card-fav").addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
-        // Open/download the file
+        // Download through proxy
         try {
-          window.open(item.url, "_blank");
+          window.CopeProxy.downloadUrl(item.url);
         } catch (err) {
-          console.error("Open failed:", err);
+          console.error("Download failed:", err);
+          alert("Download failed: " + err.message);
         }
       });
 
       el.addEventListener("click", function (e) {
         if (e.target.tagName === "BUTTON") return;
-        // Re-download
+        // Re-download through proxy
         try {
-          window.open(item.url, "_blank");
+          window.CopeProxy.downloadUrl(item.url);
         } catch (err) {
           console.error("Re-download failed:", err);
+          alert("Download failed: " + err.message);
         }
       });
     });

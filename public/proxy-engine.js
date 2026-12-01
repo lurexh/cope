@@ -338,6 +338,30 @@ async function navigate(frame, url, onStatus) {
   return url;
 }
 
+async function downloadUrl(url) {
+  var engineResult = await ensureEngine(function (msg) {});
+  var encoded = engineResult.encode(url);
+  var res = await fetch(encoded);
+  if (!res.ok) throw new Error("Download failed: " + res.status);
+  var blob = await res.blob();
+  var filename = res.headers.get("content-disposition");
+  var name = "download";
+  if (filename) {
+    var m = filename.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+    if (m) name = m[1].replace(/['"]/g, "");
+  }
+  if (!name) name = "download";
+  var blobUrl = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = blobUrl;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(blobUrl);
+  return blob;
+}
+
 window.CopeProxy = {
   getEngine: getEngine,
   getTransport: getTransport,
@@ -346,6 +370,7 @@ window.CopeProxy = {
   searchEngines: SEARCH_ENGINES,
   ensureEngine: ensureEngine,
   navigate: navigate,
+  downloadUrl: downloadUrl,
   resolveUrl: resolveUrl,
   getWisp: getFastestWisp,
   getSinglefile: getSinglefile,

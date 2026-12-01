@@ -196,23 +196,29 @@
   homeBtn.addEventListener("click", showHome);
 
   // ── download button ──
-  var downloadBtn = document.getElementById("copeDownload");
+  var downloadBtn = document.getElementById("copeDownloadBtn");
   if (downloadBtn) {
     downloadBtn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
       if (!currentUrl) return;
-      var parsed;
-      try { parsed = new URL(currentUrl); } catch (e) { return; }
-      var name = parsed.pathname.split("/").pop() || "download";
-      if (!name || name === "/") name = "download";
-      var item = {
-        name: name,
-        url: currentUrl,
-        domain: parsed.hostname,
-        time: new Date().toISOString(),
-      };
-      window.CopeDownloads.add(item);
+      window.CopeProxy.downloadUrl(currentUrl).then(function (blob) {
+        // Save to downloads list
+        var name = currentUrl.split("/").pop() || "download";
+        var parsed;
+        try { parsed = new URL(currentUrl); } catch (e) { parsed = { hostname: "unknown", pathname: "/" }; }
+        if (!name || name === "/") name = "download";
+        var item = {
+          name: name,
+          url: currentUrl,
+          domain: parsed.hostname,
+          time: new Date().toISOString(),
+        };
+        window.CopeDownloads.add(item);
+        alert("Downloaded: " + name);
+      }).catch(function (err) {
+        alert("Download failed: " + err.message);
+      });
     });
   }
 
