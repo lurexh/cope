@@ -15,21 +15,27 @@
 <meta name="theme-color" content="#050806" />
 <style>
   .cope-games-head {
-    margin-bottom: 24px;
+    margin-bottom: 30px;
   }
   .cope-games-head h1 {
     font-family: var(--font-display);
     font-weight: 800;
-    font-size: clamp(38px, 6vw, 62px);
+    font-size: clamp(40px, 7vw, 72px);
     line-height: 1;
-    margin: 0 0 8px;
+    margin: 0 0 10px;
     color: var(--text);
+    display: block;
   }
-  .cope-games-head .game-count {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-muted);
-    margin: 0;
+  .cope-games-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent-bright);
+    font-weight: 800;
+    text-decoration: none;
+    font-family: var(--font-body);
+    font-size: 17px;
+    margin-bottom: 14px;
   }
   .cope-games-search {
     display: flex;
@@ -60,9 +66,6 @@
     font-family: var(--font-body);
     font-size: 15px;
   }
-  .cope-games-search input::placeholder {
-    color: var(--text-muted);
-  }
   .source-select {
     display: flex;
     align-items: center;
@@ -82,7 +85,6 @@
     font-size: 14px;
     cursor: pointer;
     outline: none;
-    text-transform: lowercase;
     appearance: none;
   }
   .source-select select option {
@@ -91,8 +93,8 @@
   }
   .games-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
   }
   .game-card {
     position: relative;
@@ -105,12 +107,11 @@
     text-decoration: none;
     color: var(--text);
     box-shadow: 0 6px 16px var(--shadow);
-    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+    transition: transform 0.18s ease, border-color 0.18s ease;
   }
   .game-card:hover {
-    transform: translateY(-6px) rotate(-0.5deg);
+    transform: translateY(-4px);
     border-color: var(--accent);
-    box-shadow: 0 14px 28px var(--shadow);
   }
   .game-card .cover {
     width: 100%;
@@ -127,15 +128,15 @@
     font-size: 20px;
   }
   .game-card .info {
-    padding: 12px 14px 16px;
+    padding: 14px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
   }
   .game-card .name {
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: 17px;
+    font-size: 18px;
     line-height: 1.15;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -148,6 +149,22 @@
     font-weight: 700;
     color: var(--accent-bright);
     text-transform: lowercase;
+  }
+  .game-card-fav {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.45);
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
   }
   .loading-state {
     grid-column: 1 / -1;
@@ -174,6 +191,17 @@
     padding: 60px 0;
     font-size: 15px;
   }
+  .game-count {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  #gGameCount {
+    font-size: 16px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
   .cope-page-main {
     max-width: 1500px;
     margin: 0 auto;
@@ -184,18 +212,16 @@
 <body>
 
 <main class="cope-page-main">
-  <section class="cope-games-head">
-    <a href="/" class="cope-back-btn" style="display:inline-flex;align-items:center;gap:6px;color:var(--accent-bright);font-weight:800;text-decoration:none;margin-bottom:14px;font-family:var(--font-body);font-size:17px;"><span style="font-size:20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4));">&lt;</span><span>Back to home</span></a>
-    <h1>Games</h1>
-    <div class="cope-games-search">
-      <span class="material-symbols-rounded">search</span>
-      <input id="gSearchInput" type="text" placeholder="Search games…" autocomplete="off" />
-    </div>
-  </section>
-
+  <a href="/" class="cope-games-back" style="display:block;align-items:center;gap:6px;color:var(--accent-bright);font-weight:800;text-decoration:none;margin-bottom:14px;font-family:var(--font-body);font-size:17px;"><span style="font-size:20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4));">&lt;</span><span>Back to home</span></a>
+  <h1 style="font-family:var(--font-display);font-weight:800;font-size:clamp(36px,6vw,60px);line-height:1;margin:0 0 8px;color:var(--text);">Games</h1>
+  <p id="copeGameCount" style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:24px;">0 games</p>
+  <div class="cope-games-search">
+    <span class="material-symbols-rounded">search</span>
+    <input id="gSearchInput" type="text" placeholder="Search games…" autocomplete="off" />
+  </div>
   <div class="source-select">
     <span class="material-symbols-rounded">folder</span>
-    <select id="gSource" class="source-picker">
+    <select id="gSource">
       <option value="all">All sources</option>
       <option value="seraph">Seraph</option>
       <option value="truffled">Truffled</option>
@@ -203,12 +229,8 @@
       <option value="ckv">CKV</option>
     </select>
   </div>
-
   <div class="game-count" id="gGameCount">0 games</div>
-
   <section class="games-grid" id="gGamesGrid"></section>
-
-  <p class="empty-state" id="gEmptyState" hidden>nothing matches that &mdash; try a different search</p>
 </main>
 
 <script src="/settings-modal.js"></script>
