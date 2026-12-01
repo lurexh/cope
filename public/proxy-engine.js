@@ -257,10 +257,36 @@ function injectAdblockScripts(doc) {
     "  XHR.prototype.open = function(m, u){ try{ if(isAd(String(u))) this.abort(); }catch(e){} return origOpen.apply(this, arguments); };\n" +
     "  console.log('[cope] adblock active');\n" +
     "})();\n";
-  var s = doc.createElement("script");
+  var s = document.createElement("script");
   s.textContent = blocker.textContent;
   doc.documentElement.appendChild(s);
   s.remove();
+
+  // ── download link interception ──
+  var downloadInterceptor = document.createElement("script");
+  downloadInterceptor.textContent = "\n" +
+    "(function(){\n" +
+    "  var ADS = [" + AD_DOMAINS.map(function(d){ return '"' + d + '"'; }).join(",") + "];\n" +
+    "  var isAd = function(u){ try{ var h=new URL(u).hostname.toLowerCase(); for(var i=0;i<ADS.length;i++){ if(h.indexOf(ADS[i])!==-1) return true; } }catch(e){} return false; };\n" +
+    "  var DOWNLOAD_EXTS = ['zip','rar','7z','tar','gz','bz2','xz','iso','dmg','pkg','deb','rpm','msi','apk','vmdk','ovf','jar','war','ear','cab','iso','dmg','pkg','deb','rpm','msi','apk','tar','bz2','xz','doc','docx','xls','xlsx','ppt','pptx','pdf','mp3','mp4','avi','mkv','mov','wmv','flv','webm','ogg','wav','jpg','jpeg','png','gif','webp','svg','ico','ttf','woff','woff2','eot','psd','ai','eps','cdr','blend','fbx','obj','stl','gltf','glb','tar.gz','tar.bz2','tar.xz'];\n" +
+    "  var isDownloadUrl = function(u){ try{ var p=new URL(u).pathname.toLowerCase(); for(var i=0;i<DOWNLOAD_EXTS.length;i++){ if(p.endsWith('.'+DOWNLOAD_EXTS[i])) return true; } }catch(e){} return false; };\n" +
+    "  document.addEventListener('click', function(e){\n" +
+    "    var a = e.target.closest('a');\n" +
+    "    if(!a || !a.href) return;\n" +
+    "    var u = a.href;\n" +
+    "    try{ var h = new URL(u).hostname.toLowerCase(); var c = window.location.hostname.toLowerCase(); if(h === c) return; }catch(e){} \n" +
+    "    var isDl = a.hasAttribute('download') || isDownloadUrl(u);\n" +
+    "    if(isDl){\n" +
+    "      e.preventDefault();\n" +
+    "      e.stopPropagation();\n" +
+    "      window.parent.postMessage({type: 'cope-download', url: u}, '*');\n" +
+    "    }\n" +
+    "  });\n" +
+    "})();\n";
+  var s2 = document.createElement("script");
+  s2.textContent = downloadInterceptor.textContent;
+  doc.documentElement.appendChild(s2);
+  s2.remove();
 }
 
 function patchYoutube(doc) {

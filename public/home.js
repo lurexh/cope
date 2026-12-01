@@ -228,6 +228,20 @@
     home: showHome,
   };
 
+  // ── download messages from proxied iframe ──
+  window.addEventListener("message", function (e) {
+    try {
+      if (e.data && e.data.type === "cope-download") {
+        e.preventDefault();
+        window.CopeProxy.downloadUrl(e.data.url).then(function () {
+          console.log("Downloaded via proxy:", e.data.url);
+        }).catch(function (err) {
+          alert("Download failed: " + err.message);
+        });
+      }
+    } catch (e) {}
+  });
+
   // ── wisp discovery (always tests all wisps in parallel on first load) ──
   var WISP_SERVERS = [
     "wss://girlspreples.or/wi/",
