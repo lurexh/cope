@@ -366,7 +366,14 @@ async function navigate(frame, url, onStatus) {
 
 async function downloadUrl(url) {
   var engineResult = await ensureEngine(function (msg) {});
-  var encoded = engineResult.encode(url);
+  
+  // If URL is already proxied (starts with /scramjet/), fetch directly without re-encoding
+  var encoded;
+  if (url.indexOf("/scramjet/") === 0) {
+    encoded = url;
+  } else {
+    encoded = engineResult.encode(url);
+  }
   
   var res = await fetch(encoded);
   if (!res.ok) throw new Error("Download failed: " + res.status);
@@ -375,7 +382,7 @@ async function downloadUrl(url) {
   var name = res.headers.get("content-disposition");
   var fileName = "download";
   if (name) {
-    var m = filename.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+    var m = name.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
     if (m) name = m[1].replace(/['"]/g, "");
   }
   if (!name) name = "download";
