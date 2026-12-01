@@ -367,16 +367,41 @@ async function navigate(frame, url, onStatus) {
 async function downloadUrl(url) {
   var engineResult = await ensureEngine(function (msg) {});
   var encoded = engineResult.encode(url);
+  
   var res = await fetch(encoded);
   if (!res.ok) throw new Error("Download failed: " + res.status);
-  var blob = await res.blob();
-  var filename = res.headers.get("content-disposition");
-  var name = "download";
-  if (filename) {
+  
+  var totalSize = parseInt(res.headers.get("content-length") || "0", 10);
+  var name = res.headers.get("content-disposition");
+  var fileName = "download";
+  if (name) {
     var m = filename.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
     if (m) name = m[1].replace(/['"]/g, "");
   }
   if (!name) name = "download";
+  
+  var reader = res.body.getReader();
+  var downloaded = 0;
+  var chunks = [];
+  
+  while (true) {
+    var result = await reader.read();
+    if (result.done) break;
+    downloaded += result.value.length;
+    chunks.push(result.value);
+    
+    var percent = totalSize > 0 ? Math.round((downloaded / totalSize) * 100) : 0;
+    window.CopeProxy.downloadProgress({
+      url: encoded,
+      name: name,
+      downloaded: downloaded,
+      total: totalSize,
+      percent: percent,
+      status: "downloading"
+    });
+  }
+  
+  var blob = new Blob(chunks);
   var blobUrl = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = blobUrl;
@@ -385,6 +410,16 @@ async function downloadUrl(url) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(blobUrl);
+  
+  window.CopeProxy.downloadProgress({
+    url: encoded,
+    name: name,
+    downloaded: downloaded,
+    total: totalSize,
+    percent: 100,
+    status: "done"
+  });
+  
   return blob;
 }
 
@@ -407,5 +442,8 @@ window.CopeProxy = {
   isAdDomain: isAdDomain,
   injectAdblockScripts: injectAdblockScripts,
   patchYoutube: patchYoutube,
+  downloadProgress: function(info) {
+    window.CopeDownloads.downloadProgress(info);
+  },
   WISP_SERVERS: WISP_SERVERS,
 };

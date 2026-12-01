@@ -91,7 +91,25 @@
         <p id="copeLoadingMsg">loading...</p>
       </div>
     </div>
-  </section>
+
+    <!-- Download overlay -->
+    <div id="copeDownloadOverlay" class="cope-download-overlay hidden">
+      <div class="cope-download-panel">
+        <div class="cope-download-header">
+          <span class="material-symbols-rounded">download</span>
+          <span id="copeDownloadName" class="cope-download-name">Downloading...</span>
+          <button class="cope-download-cancel" id="copeDownloadCancel" type="button">
+            <span class="material-symbols-rounded">cancel</span>
+          </button>
+        </div>
+        <div class="cope-download-progress">
+          <div class="cope-download-bar">
+            <div class="cope-download-bar-fill" id="copeDownloadBar"></div>
+          </div>
+          <span id="copeDownloadPercent" class="cope-download-percent">0%</span>
+        </div>
+      </div>
+    </div>
 </main>
 
 <nav class="cope-bottom-nav" id="copeBottomNav" aria-label="COPE navigation">

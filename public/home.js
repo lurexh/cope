@@ -17,10 +17,12 @@
   var loadingMsg = document.getElementById("copeLoadingMsg");
   var loadingBar = document.getElementById("copeLoadingBar");
 
-  var wispLoader = document.getElementById("copeWispLoader");
-  var wispLoaderTitle = document.getElementById("copeWispLoaderTitle");
-  var wispLoaderMsg = document.getElementById("copeWispLoaderMsg");
-  var wispProgressBar = document.getElementById("copeWispProgress").querySelector(".cope-wisp-progress-bar");
+  // Download overlay elements
+  var dlOverlay = document.getElementById("copeDownloadOverlay");
+  var dlBar = document.getElementById("copeDownloadBar");
+  var dlName = document.getElementById("copeDownloadName");
+  var dlPercent = document.getElementById("copeDownloadPercent");
+  var dlCancelBtn = document.getElementById("copeDownloadCancel");
 
   var APPS = [
     { name: "YouTube", domain: "youtube.com", icon: "https://www.youtube.com/favicon.ico", url: "https://www.youtube.com" },
@@ -202,11 +204,10 @@
       e.preventDefault();
       e.stopPropagation();
       if (!currentUrl) return;
-      window.CopeProxy.downloadUrl(currentUrl).then(function (blob) {
-        // Save to downloads list
-        var name = currentUrl.split("/").pop() || "download";
+      window.CopeProxy.downloadUrl(currentUrl).then(function () {
         var parsed;
         try { parsed = new URL(currentUrl); } catch (e) { parsed = { hostname: "unknown", pathname: "/" }; }
+        var name = parsed.pathname.split("/").pop() || "download";
         if (!name || name === "/") name = "download";
         var item = {
           name: name,
@@ -215,7 +216,7 @@
           time: new Date().toISOString(),
         };
         window.CopeDownloads.add(item);
-        alert("Downloaded: " + name);
+        dlInput.value = "";
       }).catch(function (err) {
         alert("Download failed: " + err.message);
       });
@@ -241,6 +242,26 @@
       }
     } catch (e) {}
   });
+
+  // ── download progress listener ──
+  window.CopeProxy.downloadProgress = function(info) {
+    var dlOverlay = document.getElementById("copeDownloadOverlay");
+    var dlBar = document.getElementById("copeDownloadBar");
+    var dlName = document.getElementById("copeDownloadName");
+    var dlPercent = document.getElementById("copeDownloadPercent");
+    var dlCancelBtn = document.getElementById("copeDownloadCancel");
+
+    if (info.status === "downloading") {
+      dlOverlay.classList.remove("hidden");
+      dlName.textContent = info.name;
+      dlPercent.textContent = info.percent + "%";
+      dlBar.style.width = info.percent + "%";
+    } else if (info.status === "done") {
+      setTimeout(function () {
+        dlOverlay.classList.add("hidden");
+      }, 800);
+    }
+  };
 
   // ── wisp discovery (always tests all wisps in parallel on first load) ──
   var WISP_SERVERS = [
