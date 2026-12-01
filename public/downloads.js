@@ -1,6 +1,9 @@
 (function () {
   var gridEl = document.getElementById("gDownloadsGrid");
   var emptyEl = document.getElementById("gDownloadsEmpty");
+  var dlInput = document.getElementById("dlUrlInput");
+  var dlBtn = document.getElementById("dlBtn");
+  var countEl = document.getElementById("copeDownloadsCount");
 
   var DOWNLOAD_KEY = "cope_downloads";
 
@@ -17,44 +20,39 @@
 
     downloads.forEach(function (item) {
       var el = document.createElement("div");
-      el.className = "game-card";
+      el.className = "cope-download-item";
       el.innerHTML = "" +
-        "<span class='cover'>" + (item.name.charAt(0).toUpperCase()) + "</span>" +
-        "<span class='info'>" +
-          "<span class='name'>" + esc(item.name) + "</span>" +
-          "<span class='cat'>" + esc(item.type || "file") + "</span>" +
+        "<span class='cope-download-icon'>" + (item.name.charAt(0).toUpperCase()) + "</span>" +
+        "<span class='cope-download-info'>" +
+          "<span class='cope-download-name'>" + esc(item.name) + "</span>" +
+          "<span class='cope-download-url'>" + esc(item.url) + "</span>" +
         "</span>" +
-        "<button class='game-card-fav' type='button'>" +
-          "<span class='material-symbols-rounded'>download</span>" +
+        "<button class='cope-download-btn' type='button'>" +
+          "<span class='material-symbols-rounded'>download</span>Download" +
         "</button>";
       gridEl.appendChild(el);
 
-      el.querySelector(".game-card-fav").addEventListener("click", function (e) {
+      el.querySelector(".cope-download-btn").addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
-        // Download through proxy
         try {
           window.CopeProxy.downloadUrl(item.url);
         } catch (err) {
-          console.error("Download failed:", err);
           alert("Download failed: " + err.message);
         }
       });
 
       el.addEventListener("click", function (e) {
         if (e.target.tagName === "BUTTON") return;
-        // Re-download through proxy
         try {
           window.CopeProxy.downloadUrl(item.url);
         } catch (err) {
-          console.error("Re-download failed:", err);
           alert("Download failed: " + err.message);
         }
       });
     });
   }
 
-  // Expose globally so home.js can save downloads
   window.CopeDownloads = {
     add: function (item) {
       downloads.unshift(item);
@@ -65,6 +63,47 @@
   };
 
   render();
+
+  // Download URL input
+  dlBtn.addEventListener("click", function () {
+    var url = dlInput.value.trim();
+    if (!url) return;
+    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+      url = "https://" + url;
+    }
+
+    dlBtn.innerHTML = '<span class="material-symbols-rounded">downloading</span>Downloading...';
+    dlBtn.disabled = true;
+
+    window.CopeProxy.downloadUrl(url).then(function () {
+      var parsed;
+      try { parsed = new URL(url); } catch (e) { parsed = { hostname: "unknown", pathname: "/" }; }
+      var name = parsed.pathname.split("/").pop() || "download";
+      if (!name || name === "/") name = "download";
+
+      var item = {
+        name: name,
+        url: url,
+        domain: parsed.hostname,
+        time: new Date().toISOString(),
+      };
+      window.CopeDownloads.add(item);
+      dlBtn.innerHTML = '<span class="material-symbols-rounded">download</span>Download';
+      dlBtn.disabled = false;
+      dlInput.value = "";
+    }).catch(function (err) {
+      dlBtn.innerHTML = '<span class="material-symbols-rounded">download</span>Download';
+      dlBtn.disabled = false;
+      alert("Download failed: " + err.message);
+    });
+  });
+
+  dlInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      dlBtn.click();
+    }
+  });
 })();
 
 function esc(value) {

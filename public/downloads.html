@@ -37,12 +37,52 @@
     color: var(--text);
     display: block;
   }
-  .cope-downloads-empty {
-    grid-column: 1 / -1;
-    text-align: center;
-    color: var(--text-muted);
-    padding: 60px 0;
+  .cope-download-input {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(620px, 100%);
+    background: var(--bg-elevated);
+    border: 2px solid var(--border);
+    border-radius: 999px;
+    padding: 10px 16px;
+    margin-bottom: 24px;
+  }
+  .cope-download-input:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-glow);
+  }
+  .cope-download-input input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-body);
     font-size: 15px;
+  }
+  .cope-download-input .material-symbols-rounded {
+    color: var(--icon-color);
+    font-size: 20px;
+  }
+  .cope-download-btn {
+    type: button;
+    background: var(--accent);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 20px;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .cope-download-btn:hover {
+    background: var(--accent-bright);
+  }
+  .cope-downloads-list {
+    margin-top: 20px;
   }
   .cope-download-item {
     display: flex;
@@ -102,7 +142,7 @@
     display: flex;
     gap: 8px;
   }
-  .cope-download-btn {
+  .cope-download-btn-dl {
     type: button;
     display: flex;
     align-items: center;
@@ -117,10 +157,10 @@
     cursor: pointer;
     text-decoration: none;
   }
-  .cope-download-btn:hover {
+  .cope-download-btn-dl:hover {
     background: var(--accent-bright);
   }
-  .cope-download-btn .material-symbols-rounded {
+  .cope-download-btn-dl .material-symbols-rounded {
     font-size: 16px;
   }
   .cope-page-main {
@@ -135,9 +175,18 @@
 <main class="cope-page-main">
   <a href="/" class="cope-games-back" style="display:block;align-items:center;gap:6px;color:var(--accent-bright);font-weight:800;text-decoration:none;margin-bottom:14px;font-family:var(--font-body);font-size:17px;"><span style="font-size:20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4));">&lt;</span><span>Back to home</span></a>
   <h1 style="font-family:var(--font-display);font-weight:800;font-size:clamp(36px,6vw,60px);line-height:1;margin:0 0 8px;color:var(--text);">Downloads</h1>
+  
+  <div class="cope-download-input">
+    <span class="material-symbols-rounded">download</span>
+    <input id="dlUrlInput" type="text" placeholder="Paste any URL to download (example: https://example.com/file.zip)" autocomplete="off" spellcheck="false" />
+    <button id="dlBtn" class="cope-download-btn">
+      <span class="material-symbols-rounded">download</span>Download
+    </button>
+  </div>
+
   <p id="copeDownloadsCount" style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:24px;">0 downloads</p>
   <section class="games-grid" id="gDownloadsGrid"></section>
-  <p class="empty-state" id="gDownloadsEmpty" hidden>No downloads yet. Browse the web and download files to see them here.</p>
+  <p class="empty-state" id="gDownloadsEmpty" hidden>No downloads yet. Paste a URL above and click Download to save it.</p>
 </main>
 
 <script src="/settings-modal.js"></script>
