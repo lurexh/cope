@@ -195,6 +195,27 @@
 
   homeBtn.addEventListener("click", showHome);
 
+  // ── download button ──
+  var downloadBtn = document.getElementById("copeDownload");
+  if (downloadBtn) {
+    downloadBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!currentUrl) return;
+      var parsed;
+      try { parsed = new URL(currentUrl); } catch (e) { return; }
+      var name = parsed.pathname.split("/").pop() || "download";
+      if (!name || name === "/") name = "download";
+      var item = {
+        name: name,
+        url: currentUrl,
+        domain: parsed.hostname,
+        time: new Date().toISOString(),
+      };
+      window.CopeDownloads.add(item);
+    });
+  }
+
   window.CopeBrowser = {
     currentUrl: "",
     navigate: navigate,
