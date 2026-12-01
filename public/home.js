@@ -263,5 +263,5 @@
   }
 
   discoverWisp();
-
+  renderQuickApps();
 })();
