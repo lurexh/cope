@@ -1,4 +1,4 @@
-(function () {
+(async function () {
   var hero = document.getElementById("copeHero");
   var shell = document.getElementById("copeBrowser");
   var bottomNav = document.getElementById("copeBottomNav");
@@ -17,12 +17,10 @@
   var loadingMsg = document.getElementById("copeLoadingMsg");
   var loadingBar = document.getElementById("copeLoadingBar");
 
-  // Download overlay elements
-  var dlOverlay = document.getElementById("copeDownloadOverlay");
-  var dlBar = document.getElementById("copeDownloadBar");
-  var dlName = document.getElementById("copeDownloadName");
-  var dlPercent = document.getElementById("copeDownloadPercent");
-  var dlCancelBtn = document.getElementById("copeDownloadCancel");
+  var wispLoader = document.getElementById("copeWispLoader");
+  var wispLoaderTitle = document.getElementById("copeWispLoaderTitle");
+  var wispLoaderMsg = document.getElementById("copeWispLoaderMsg");
+  var wispProgressBar = document.getElementById("copeWispProgress").querySelector(".cope-wisp-progress-bar");
 
   var APPS = [
     { name: "YouTube", domain: "youtube.com", icon: "https://www.youtube.com/favicon.ico", url: "https://www.youtube.com" },
@@ -324,6 +322,7 @@
     return working || null;
   }
 
-  discoverWisp();
+  await Promise.race([discoverWisp(), new Promise(function(resolve) { setTimeout(resolve, 3000); })]);
+
   renderQuickApps();
 })();
