@@ -383,11 +383,11 @@
     });
     searchPanel.appendChild(searchRow);
 
-    var transportPanel = panel("Transport", "How proxy traffic is encrypted. Default is Epoxy.");
+    var transportPanel = panel("Proxy Transport", "How proxy traffic is encrypted. Default is OpenSSL (better for YouTube/HTTP/2).");
     var transportRow = el("div", "cope-choice-row");
     [
-      { id: "epoxy", label: "Epoxy", hint: "TLS transport over Wisp" },
       { id: "openssl", label: "OpenSSL", hint: "libcurl TLS transport over Wisp" },
+      { id: "epoxy", label: "Epoxy", hint: "TLS transport over Wisp" },
     ].forEach(function (transport) {
       var btn = el("button", "cope-choice");
       btn.type = "button";

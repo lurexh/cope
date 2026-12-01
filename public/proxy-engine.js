@@ -46,9 +46,7 @@ var AD_DOMAINS = [
 function getEngine() { return "scramjet"; }
 
 function getTransport() {
-  var transport = "";
-  try { transport = localStorage.getItem(TRANSPORT_KEY) || ""; } catch (e) {}
-  return transport === "openssl" ? "openssl" : "epoxy";
+  try { return localStorage.getItem(TRANSPORT_KEY) || "openssl"; } catch (e) { return "openssl"; }
 }
 
 function getSearchEngine() {
